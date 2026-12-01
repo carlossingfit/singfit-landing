@@ -593,7 +593,7 @@ useEffect(() => {
         const eventData = {
           event: "click_cta",
           button_text: "Generic: Sign Up for a Webinar",
-          destination_url: "https://us02web.zoom.us/webinar/register/2617881985835/WN_JQ-ul8G6QUeMB194ZzVK2g",
+          destination_url: "https://us02web.zoom.us/webinar/register/2617939012152/WN_5zrzuD0-RcmSABtqVqcqiw",
           page_id: "NonMemberResources",
         };
 
