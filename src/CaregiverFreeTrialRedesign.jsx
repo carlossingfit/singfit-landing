@@ -1,13 +1,21 @@
+import Player from "@vimeo/player";
 import "./CaregiverFreeTrialRedesign.css";
-import ApprovedCaregiverHero from "./ApprovedCaregiverHero";
+import { HeartHandshake, Leaf, Monitor, Play, Smartphone, Sun, Waves } from "lucide-react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
 const PAGE_ID = "caregiverfreetrial";
-const VIDEO_NAME = "caregiver_free_trial_session_video";
+const VIDEO_NAME = "caregiver_free_trial_session_video"; // Retained for existing Vimeo reports
 const EXPLAINER_VIDEO_NAME = "caregiver_lyric_coach_explainer";
 const CHECKOUT_URL = process.env.REACT_APP_CAREGIVER_STRIPE_CHECKOUT_URL;
 const INTERACTIVE_DEMO_URL = "/demo";
-const EXPLAINER_VIDEO_URL = "";
+const HERO_VIDEO_URL = "https://player.vimeo.com/video/1251859443";
+
+const goals = [
+  ["Reduce Anxiety", HeartHandshake],
+  ["Increase Energy", Sun],
+  ["Promote Relaxation", Leaf],
+  ["Reduce Agitation", Waves],
+];
 
 const ATTRIBUTION_PARAMS = [
   "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid", "fbclid",
@@ -64,15 +72,16 @@ function trackCta(buttonText, destinationUrl, ctaLocation) {
 }
 
 const faqs = [
-  ["Do I need to be musical?", "No. Caregiver is designed for everyday caregivers. Lyric Coach speaks upcoming lyrics to help you sing along without needing to remember every word."],
-  ["Is the Interactive Demo the free trial?", "No. The Interactive Demo is a limited browser-based sample of SingFit's music experience. The 30-day free trial gives you access to the full Caregiver app."],
+  ["Do I need to be musical?", "No. Caregiver is designed for everyday caregivers. Lyric Coach speaks upcoming lyrics to help you sing without needing to remember every word."],
+  ["Can I try SingFit without starting a subscription?", "Yes. You can explore a small sample of SingFit Caregiver's music and features directly in your browser without creating an account or providing a credit card. The 30-day free trial is separate and gives you full access to the SingFit Caregiver mobile app."],
   ["What happens after I start my free trial?", "After subscribing online, download the app, log in, and begin your first guided music session. The first 30 days are free, then the subscription renews at $11.99 per month unless canceled."],
   ["Can I cancel?", "Yes. Cancel anytime. A credit card is required to start the trial. We'll send a reminder three days before the trial ends."],
 ];
 
 export default function CaregiverFreeTrial() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [explainerPlaying, setExplainerPlaying] = useState(false);
+  const [videoRequested, setVideoRequested] = useState(false);
+  const [videoUnavailable, setVideoUnavailable] = useState(false);
   const vimeoRef = useRef(null);
   const explainerRef = useRef(null);
   const vimeoStarted = useRef(false);
@@ -134,17 +143,32 @@ export default function CaregiverFreeTrial() {
     });
   };
 
-  const trackExplainerProgress = () => {
-    const video = explainerRef.current;
-    if (!video || !video.duration) return;
-    const percent = Math.floor((video.currentTime / video.duration) * 100);
-    [25, 50, 75].forEach((milestone) => {
-      if (percent >= milestone && !explainerProgress.current.has(milestone)) {
-        explainerProgress.current.add(milestone);
-        pushDataLayer("video_progress", { video_name: EXPLAINER_VIDEO_NAME, percent: milestone });
-      }
+  useEffect(() => {
+    if (!videoRequested || videoUnavailable) return undefined;
+    const player = new Player(explainerRef.current);
+    let active = true;
+    player.on("play", () => {
+      if (explainerStarted.current) return;
+      explainerStarted.current = true;
+      pushDataLayer("video_start", { video_name: EXPLAINER_VIDEO_NAME });
     });
-  };
+    player.on("timeupdate", ({ percent }) => {
+      [25, 50, 75].forEach((milestone) => {
+        if (percent * 100 >= milestone && !explainerProgress.current.has(milestone)) {
+          explainerProgress.current.add(milestone);
+          pushDataLayer("video_progress", { video_name: EXPLAINER_VIDEO_NAME, percent: milestone });
+        }
+      });
+    });
+    player.on("ended", () => pushDataLayer("video_complete", { video_name: EXPLAINER_VIDEO_NAME, percent: 100 }));
+    const showFallback = () => { if (active) setVideoUnavailable(true); };
+    player.on("error", showFallback);
+    player.ready().catch(showFallback);
+    return () => {
+      active = false;
+      ["play", "timeupdate", "ended", "error"].forEach((event) => player.off(event));
+    };
+  }, [videoRequested, videoUnavailable]);
 
   const trialLink = (label, location, variant = "primary") => checkoutUrl ? (
     <a className={'sf-btn sf-btn-' + variant} href={checkoutUrl}
@@ -174,8 +198,8 @@ export default function CaregiverFreeTrial() {
         </a>
         <nav className="sf-nav" aria-label="Primary navigation">
           <a href="#how-it-works">How it works</a>
+          <a href="#pricing">Using SingFit</a>
           <a href="#stories">Caregiver stories</a>
-          <a href="#pricing">Free trial</a>
           {trialLink("Start 30-Day Free Trial", "desktop_nav", "nav")}
         </nav>
         <button className="sf-menu-button" type="button" aria-expanded={menuOpen}
@@ -184,65 +208,81 @@ export default function CaregiverFreeTrial() {
         </button>
       </header>
       {menuOpen && <nav className="sf-mobile-nav" id="sf-mobile-nav" aria-label="Mobile navigation">
-        {[ ["How it works", "#how-it-works"], ["Caregiver stories", "#stories"], ["Free trial", "#pricing"] ].map(([label, href]) => (
+        {[ ["How it works", "#how-it-works"], ["Using SingFit", "#pricing"], ["Caregiver stories", "#stories"] ].map(([label, href]) => (
           <a href={href} key={href} onClick={() => setMenuOpen(false)}>{label}</a>
         ))}
         {trialLink("Start 30-Day Free Trial", "mobile_drawer", "nav")}
       </nav>}
 
       {/* 1. Establish who the product is for and invite hands-on discovery. */}
-      <ApprovedCaregiverHero
-        demoAction={demoLink("Try the Interactive Demo", "hero_primary")}
-        trialAction={trialLink("Start 30-Day Free Trial", "hero_secondary", "outline")}
-      />
+      <section className="sf-container sf-hero" id="sf-hero" aria-labelledby="sf-hero-title">
+        <div className="sf-hero-copy">
+          <h1 id="sf-hero-title">Turn favorite songs into your caregiving superpower</h1>
+          <p className="sf-hero-lead">SingFit Caregiver helps caregivers of older adults, including those with dementia, turn difficult moments into joyful connections.</p>
+          <div className="sf-hero-actions">
+            <div className="sf-hero-action">
+              <Monitor aria-hidden="true" />
+              {demoLink("Experience How It Works", "hero_primary")}
+              <p>Explore a sample of the app in your browser. No account or credit card required.</p>
+            </div>
+            <div className="sf-hero-action">
+              <Smartphone aria-hidden="true" />
+              {trialLink("Start 30-Day Free Trial", "hero_secondary", "outline")}
+              <p>Get full access to the mobile app. 30 days free, then $11.99/month.<small>Credit card required. Cancel anytime.</small></p>
+            </div>
+          </div>
+        </div>
+        <div className="sf-hero-media">
+          {videoRequested && !videoUnavailable ? (
+            <iframe ref={explainerRef} src={HERO_VIDEO_URL + "?autoplay=1"}
+              title="SingFit Caregiver video" allow="autoplay; fullscreen; picture-in-picture"
+              referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
+          ) : (
+            <>
+              <img src="/SingFit-Caregiver-Landing-Page-Thumbnail-No-Play.jpg" alt="" />
+              {videoUnavailable ? (
+                <p className="sf-hero-video-status" role="status">
+                  This video is currently unavailable here.{" "}
+                  <a href="https://vimeo.com/1251859443" target="_blank" rel="noreferrer">Watch on Vimeo</a>
+                </p>
+              ) : (
+                <button className="sf-hero-play" type="button" aria-label="Play SingFit Caregiver video"
+                  onClick={() => setVideoRequested(true)}><Play aria-hidden="true" fill="currentColor" /></button>
+              )}
+            </>
+          )}
+        </div>
+      </section>
 
       {/* 2. Explain the mechanism before asking for payment details. */}
       <section className="sf-section sf-how" id="how-it-works" aria-labelledby="sf-how-title">
         <div className="sf-container">
           <div className="sf-feature-strip" aria-label="Three ways SingFit makes music interactive">
-            <div className="sf-feature"><span className="sf-feature-icon"><svg viewBox="0 0 64 64" fill="none" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="var(--sf-mist)"/><path stroke="var(--sf-orange)" d="M27 42V21l18-4v22M27 28l18-4"/><ellipse stroke="var(--sf-orange)" cx="21" cy="43" rx="6" ry="4.5"/><ellipse stroke="var(--sf-orange)" cx="39" cy="40" rx="6" ry="4.5"/><path stroke="var(--sf-teal)" d="M14 24c-2 3-2 7 0 10M9 21c-4 5-4 11 0 16"/></svg></span><h3>Familiar songs</h3><p>Music you recognize and enjoy together.</p></div>
-            <div className="sf-feature"><span className="sf-feature-icon"><svg viewBox="0 0 64 64" fill="none" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="var(--sf-mist)"/><path stroke="var(--sf-teal)" d="M50 37c3-3 4-7 4-11 0-10-9-16-21-16S12 17 12 27c0 6 3 11 8 14l-3 11 13-8c8 1 15-1 20-7Z"/><path stroke="var(--sf-orange)" d="M23 23h20M23 30h15M23 37h10"/></svg></span><h3>Lyric Coach</h3><p>Spoken lyric prompts help you sing along.</p></div>
-            <div className="sf-feature"><span className="sf-feature-icon"><svg viewBox="0 0 64 64" fill="none" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="var(--sf-mist)"/><path stroke="var(--sf-orange)" d="M32 49 16 33C3 20 21 8 32 21 43 8 61 20 48 33Z"/><path stroke="var(--sf-teal)" d="m26 34 3-3a4 4 0 0 1 6 6l-2 2m5-9-3 3a4 4 0 0 1-6-6l2-2"/></svg></span><h3>Meaningful moments</h3><p>Conversation prompts help keep you connected.</p></div>
+            <div className="sf-feature"><span className="sf-feature-icon"><svg viewBox="0 0 64 64" fill="none" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="var(--sf-mist)"/><path stroke="var(--sf-orange)" d="M27 42V21l18-4v22M27 28l18-4"/><ellipse stroke="var(--sf-orange)" cx="21" cy="43" rx="6" ry="4.5"/><ellipse stroke="var(--sf-orange)" cx="39" cy="40" rx="6" ry="4.5"/><path stroke="var(--sf-teal)" d="M14 24c-2 3-2 7 0 10M9 21c-4 5-4 11 0 16"/></svg></span><h3>Favorite Songs</h3><p>Music you recognize and enjoy together.</p></div>
+            <div className="sf-feature"><span className="sf-feature-icon"><svg viewBox="0 0 64 64" fill="none" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="var(--sf-mist)"/><path stroke="var(--sf-teal)" d="M50 37c3-3 4-7 4-11 0-10-9-16-21-16S12 17 12 27c0 6 3 11 8 14l-3 11 13-8c8 1 15-1 20-7Z"/><path stroke="var(--sf-orange)" d="M23 23h20M23 30h15M23 37h10"/></svg></span><h3>Lyric Coach</h3><p>Spoken lyric prompts help your loved one sing with ease.</p></div>
+            <div className="sf-feature"><span className="sf-feature-icon"><svg viewBox="0 0 64 64" fill="none" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="var(--sf-mist)"/><path stroke="var(--sf-orange)" d="M32 49 16 33C3 20 21 8 32 21 43 8 61 20 48 33Z"/><path stroke="var(--sf-teal)" d="m26 34 3-3a4 4 0 0 1 6 6l-2 2m5-9-3 3a4 4 0 0 1-6-6l2-2"/></svg></span><h3>Meaningful Moments</h3><p>Conversational prompts keep you connected and on track.</p></div>
           </div>
           <div className="sf-explainer-layout">
             <div className="sf-explainer-copy">
-              <p className="sf-eyebrow">Hear the difference</p>
-              <h2 id="sf-how-title">Hear how SingFit makes music interactive.</h2>
-              <p>SingFit’s Lyric Coach speaks the words before each musical phrase, helping you sing along without needing to remember the lyrics. Try it for yourself in our interactive sample.</p>
-              {demoLink("Try the Interactive Demo", "how_it_works")}
-              <p className="sf-small-note">Free to explore. No account or credit card required.</p>
+              <p className="sf-eyebrow">Experience SingFit</p>
+              <h2 id="sf-how-title">Discover a different way to sing together.</h2>
+              <p>Choose a goal, explore familiar songs and experience how SingFit's unique Lyric Coach gets everyone singing without needing to read or remember the words.</p>
+              <p>Click below to experience a small sample of the SingFit Caregiver app in your browser. When you're ready, start your 30-day free trial.</p>
+              {demoLink("Experience How It Works", "how_it_works")}
+              <p className="sf-small-note">No account, download or credit card required.</p>
             </div>
-            <div className="sf-media">
-            {EXPLAINER_VIDEO_URL ? (
-              <video ref={explainerRef} controls playsInline preload="metadata"
-                src={EXPLAINER_VIDEO_URL} aria-label="How SingFit Lyric Coach works"
-                onPlay={() => {
-                  setExplainerPlaying(true);
-                  if (!explainerStarted.current) {
-                    explainerStarted.current = true;
-                    pushDataLayer("video_start", { video_name: EXPLAINER_VIDEO_NAME });
-                  }
-                }}
-                onPause={() => setExplainerPlaying(false)}
-                onTimeUpdate={trackExplainerProgress}
-                onEnded={() => {
-                  setExplainerPlaying(false);
-                  pushDataLayer("video_complete", { video_name: EXPLAINER_VIDEO_NAME, percent: 100 });
-                }} />
-            ) : (
-              <div className="sf-video-placeholder" role="img" aria-label="Placeholder for a future 20 to 30 second animated SingFit explainer">
-                <div className="sf-placeholder-screen">
-                  <span className="sf-placeholder-kicker">LYRIC COACH IN ACTION</span>
-                  <span className="sf-placeholder-title">Music becomes a conversation.</span>
-                  <div className="sf-lyric-preview">
-                    <span>Lyric Coach speaks the next line</span>
-                    <strong>♪ Then sing it together</strong>
-                  </div>
-                  <span className="sf-placeholder-duration">VIDEO COMING SOON · REAL SINGFIT AUDIO</span>
-                </div>
-              </div>
-            )}
-              {EXPLAINER_VIDEO_URL && <p className="sf-media-caption">{explainerPlaying ? "Playing Lyric Coach explainer" : "Press play to hear Lyric Coach in action."}</p>}
+            <div className="sf-goal-preview">
+              <p className="sf-eyebrow">A Taste of SingFit Caregiver</p>
+              <h3>Explore four musical goals</h3>
+              <ul>
+                {goals.map(([label, Icon]) => (
+                  <li key={label}>
+                    <span className="sf-goal-icon"><Icon aria-hidden="true" /></span>
+                    {label}
+                  </li>
+                ))}
+              </ul>
+              <p className="sf-goal-caption">Experience three familiar songs per goal in this browser sample. Discover even more music in the full mobile app.</p>
             </div>
           </div>
         </div>
@@ -254,14 +294,14 @@ export default function CaregiverFreeTrial() {
           <div className="sf-offer-copy">
             <div className="sf-section-heading">
               <p className="sf-eyebrow">The full SingFit Caregiver app</p>
-              <h2 id="sf-pricing-title">More music. More ways to sing together.</h2>
-              <p>When you're ready, move from the limited Interactive Demo to the complete SingFit Caregiver experience.</p>
+              <h2 id="sf-pricing-title">Make the most of your 30-day free trial</h2>
+              <p>Explore the full SingFit Caregiver app with an extensive library of familiar songs, ready-made and customizable playlists, and tools to help you make singing part of your daily caregiving routine.</p>
             </div>
             <ul className="sf-app-benefits">
-              <li>Explore a larger library of familiar songs</li>
-              <li>Choose ready-made playlists or create your own</li>
-              <li>Sing along with Lyric Coach and guide vocals</li>
-              <li>Use conversation prompts to keep connecting</li>
+              <li><strong>You can start small.</strong> Even one song can help turn things around.</li>
+              <li><strong>Try a late-afternoon song break.</strong> A short session before dinner can make the evening routine feel easier.</li>
+              <li><strong>Explore the goals</strong> that fit your in-the-moment challenges: Reduce Agitation, Reduce Anxiety, Increase Energy or Promote Relaxation.</li>
+              <li><strong>You can also invite family or friends to join in.</strong> Singing is a great way to bring everyone together.</li>
             </ul>
             <div className="sf-integrated-offer">
               <p className="sf-offer-terms"><strong>30 days free</strong>, then $11.99/month. Cancel anytime.</p>
