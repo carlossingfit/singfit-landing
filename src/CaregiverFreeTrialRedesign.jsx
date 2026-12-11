@@ -76,7 +76,7 @@ function trackCta(buttonText, destinationUrl, ctaLocation, attribution) {
 }
 
 const faqs = [
-  ["Do I need to be musical?", "No. Caregiver is designed for everyday caregivers. Lyric Coach speaks upcoming lyrics to help you sing without needing to remember every word."],
+  ["Do I need to have a musical background?", "No. Caregiver is designed for everyday caregivers. Lyric Coach speaks upcoming lyrics to help you sing without needing to remember every word."],
   ["Can I try SingFit without starting a subscription?", "Yes. You can explore a small sample of SingFit Caregiver's music and features directly in your browser without creating an account or providing a payment method. The 30-day free trial is separate and gives you full access to the SingFit Caregiver mobile app."],
   ["What happens after I start my free trial?", "After subscribing online, download the app, log in, and begin your first guided music session. The first 30 days are free, then the subscription automatically renews at $11.99 per month unless canceled."],
   ["Can I cancel?", "Yes. Cancel anytime. Cancel before your trial ends to avoid the first charge. A payment method is required to start the trial. We'll remind you before your trial ends."],
@@ -270,7 +270,7 @@ export default function CaregiverFreeTrial() {
           <div className="sf-explainer-layout">
             <div className="sf-explainer-copy">
               <p className="sf-eyebrow">Experience SingFit</p>
-              <h2 id="sf-how-title">Discover a different way to sing together.</h2>
+              <h2 id="sf-how-title">Discover a different way to sing together</h2>
               <p>Choose a goal, explore familiar songs and experience how SingFit's unique Lyric Coach gets everyone singing without needing to read or remember the words.</p>
               <p>Click below to experience a small sample of the SingFit Caregiver app in your browser. When you're ready, start your 30-day free trial.</p>
               {demoLink("Experience How It Works", "how_it_works")}
@@ -326,7 +326,7 @@ export default function CaregiverFreeTrial() {
           <div className="sf-proof">
             <div className="sf-proof-copy">
               <p className="sf-eyebrow">Real caregiver experiences</p>
-              <h2 id="sf-stories-title">See what connection looks like.</h2>
+              <h2 id="sf-stories-title">See what connection looks like</h2>
               <p>Watch Laina and her mother share how singing together creates moments of joy and connection.</p>
             </div>
             <div className="sf-testimonial-video" style={{ "--sf-testimonial-poster": "url('/Fixed Laina Testimonial Image.png')" }}>
