@@ -38,7 +38,7 @@ function createHandler({ env = process.env, stripeFactory = key => new Stripe(ke
       const trialStart = subscription.trial_start;
       const checkoutCreated = session.created;
       const initialTrial = session.amount_total === 0 && session.currency === 'usd' &&
-        session.payment_status === 'no_payment_required' && trialEnd !== null &&
+        ['no_payment_required', 'paid'].includes(session.payment_status) && trialEnd !== null &&
         Number.isSafeInteger(trialStart) && trialStart > 0 && trialEnd - trialStart === 30 * 86400 &&
         Number.isSafeInteger(checkoutCreated) && checkoutCreated <= trialStart &&
         subscription.start_date === trialStart;

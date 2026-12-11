@@ -84,3 +84,36 @@ test("private session header works and rejects an ambiguous second ID", async ()
   assert.equal(ambiguous.code, 400);
   assert.equal(ambiguous.calls, 0);
 });
+test("zero-dollar Stripe trial with paid status qualifies for conversion tracking", async () => {
+  const session = {
+    amount_total: 0,
+    currency: "usd",
+    payment_status: "paid",
+    created: 1796950129
+  };
+
+  const subscription = {
+    status: "trialing",
+    start_date: 1796950209,
+    trial_start: 1796950209,
+    trial_end: 1799542209
+  };
+
+  const result = await run({ session, subscription });
+
+  assert.equal(result.code, 200);
+  assert.equal(result.body.verified, true);
+  assert.match(result.body.trial_event_id, /^cg_trial_[a-f0-9]{64}$/);
+
+  const unpaid = await run({
+    session: { ...session, payment_status: "unpaid" },
+    subscription
+  });
+  assert.equal(unpaid.body.trial_event_id, undefined);
+
+  const nonzero = await run({
+    session: { ...session, amount_total: 1199 },
+    subscription
+  });
+  assert.equal(nonzero.body.trial_event_id, undefined);
+});
