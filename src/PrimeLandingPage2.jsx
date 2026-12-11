@@ -145,7 +145,7 @@ export default function PrimeLandingPage2() {
     {
       title: "Receive Your Rewards",
       text:
-        "If they sign an annual agreement with SingFit within 60 days of your submission, we'll send a $50 Amazon Gift Card to your email address and a $50 Amazon Gift Card to your Executive Director's email address.",
+        "If they sign an annual agreement with SingFit within 60 days of your submission, we'll treat your community's residents and/or staff to a nice meal of pizza or pastries, your choice.",
     },
   ];
 
@@ -184,7 +184,7 @@ export default function PrimeLandingPage2() {
 
             <p className="mt-6 max-w-3xl text-lg leading-relaxed text-slate-700 md:text-xl">
               You've seen the difference music can make. Help another community
-              experience it too, and receive $100 in Amazon gift cards when your
+              experience it too, and receive a reward when your
               referral signs up for SingFit PRIME.
             </p>
 
@@ -212,41 +212,12 @@ export default function PrimeLandingPage2() {
                 Referral Reward
               </p>
 
-              <div className="mt-6 rounded-[2.25rem] bg-[#061D33] p-7 text-white">
-                <p className="text-6xl font-black tracking-[-0.06em] md:text-7xl">
-                  $100
-                </p>
-                <p className="mt-3 text-lg font-bold leading-relaxed text-slate-200">
-                  In Amazon gift cards when your referral signs an annual
-                  agreement within 60 days.
+              <div className="mt-6 rounded-[2.25rem] bg-[#061D33] p-7 text-white md:p-9">
+                <p className="text-2xl font-black leading-snug md:text-3xl">
+                  Enjoy a pizza party for the community or morning coffee and
+                  pastries for you and the staff at large on us.
                 </p>
               </div>
-
-              <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                <div className="rounded-2xl bg-[#FFF3EC] p-5">
-                  <p className="text-3xl font-black tracking-[-0.04em] text-[#062B49]">
-                    $50
-                  </p>
-                  <p className="mt-1 text-sm font-bold leading-snug text-slate-700">
-                    Gift card to your email address
-                  </p>
-                </div>
-
-                <div className="rounded-2xl bg-[#EAF6FB] p-5">
-                  <p className="text-3xl font-black tracking-[-0.04em] text-[#062B49]">
-                    $50
-                  </p>
-                  <p className="mt-1 text-sm font-bold leading-snug text-slate-700">
-                    Gift card to your Executive Director's email address
-                  </p>
-                </div>
-              </div>
-
-              <p className="mt-5 text-sm font-semibold leading-relaxed text-slate-600">
-                Use it for a team celebration, pizza party, resident activities,
-                supplies, or anything else your community needs. And don't worry,
-                we'll let them know how awesome you are.
-              </p>
             </div>
           </div>
         </div>
