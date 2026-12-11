@@ -1,12 +1,18 @@
 import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import "./CaregiverCheckoutConfirmation.css";
+import { trackVerifiedTrial } from "./caregiverAnalytics";
 
 // Verification is read-only. Account provisioning remains a separate integration.
 export default function CaregiverCheckoutConfirmation() {
   const { search } = useLocation();
-  const ids = new URLSearchParams(search).getAll("session_id");
-  const sessionId = ids.length === 1 ? ids[0] : "";
+  const [sessionId] = useState(() => {
+    if (window.readCaregiverCheckoutSession) return window.readCaregiverCheckoutSession();
+    const entry = window.history.state?.caregiverCheckoutEntry;
+    if (!entry) return "";
+    try { return sessionStorage.getItem("caregiverCheckoutSession:" + entry) || ""; }
+    catch { return ""; }
+  });
   const [verification, setVerification] = useState({ sessionId: null, status: "loading" });
   useEffect(() => {
     if (!/^cs_(test|live)_[A-Za-z0-9]{10,200}$/.test(sessionId)) {
@@ -15,16 +21,28 @@ export default function CaregiverCheckoutConfirmation() {
     }
     const controller = new AbortController();
     let disposed = false;
+    const campaign = new URLSearchParams(search);
+    try {
+      for (const key of ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"]) {
+        const original = sessionStorage.getItem("caregiverfreetrial_" + key);
+        if (!campaign.has(key) && original) campaign.set(key, original);
+      }
+    } catch { /* Verification still works without campaign storage. */ }
     const timer = setTimeout(() => controller.abort(), 20000);
     setVerification({ sessionId, status: "loading" });
-    fetch(`/api/stripe/verify-checkout?session_id=${encodeURIComponent(sessionId)}`, {
+    fetch("/api/stripe/verify-checkout", {
+      headers: { "X-Stripe-Checkout-Session": sessionId },
       signal: controller.signal, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer",
     }).then(async response => {
       const result = await response.json();
-      if (!disposed && !controller.signal.aborted) setVerification({ sessionId, status: response.ok && result.verified === true ? "verified" : "error" });
+      if (!disposed && !controller.signal.aborted) {
+        const verified = response.ok && result.verified === true;
+        setVerification({ sessionId, status: verified ? "verified" : "error" });
+        if (verified && !window.caregiverCheckoutUrlUnsafe) trackVerifiedTrial(result, campaign);
+      }
     }).catch(() => { if (!disposed) setVerification({ sessionId, status: "error" }); }).finally(() => clearTimeout(timer));
     return () => { disposed = true; clearTimeout(timer); controller.abort(); };
-  }, [sessionId]);
+  }, [sessionId, search]);
   const status = verification.sessionId === sessionId ? verification.status : "loading";
   return (
     <div className="sf-checkout-confirmation">
@@ -49,7 +67,7 @@ export default function CaregiverCheckoutConfirmation() {
         <section className="scc-offer" aria-labelledby="scc-offer-title">
           <h2 id="scc-offer-title">Your trial at a glance</h2>
           <p><strong>$0 due today</strong> · 30-day free trial</p>
-          <p>Then $11.99/month, automatically renewing until canceled. Cancel anytime.</p>
+          <p>After your trial, you'll be charged $11.99/month automatically unless you cancel before your trial ends. Cancel anytime.</p>
         </section>
         <section className="scc-start" aria-labelledby="scc-start-title">
           <div>

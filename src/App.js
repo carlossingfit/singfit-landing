@@ -1,6 +1,6 @@
 // App.jsx
 import React, { Suspense, lazy } from "react";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from "react-router-dom";
 
 const Home = lazy(() => import("./Home"));
 const SingFitLandingPage = lazy(() => import("./SingFitLandingPage"));
@@ -36,7 +36,6 @@ const PrimeLandingPage2 = lazy(() => import("./PrimeLandingPage2"));
 const AARPResourcePageDraft = lazy(() => import("./AARPResourcePageDraft"));
 const CaregiverConsult = lazy(() => import("./CaregiverConsult"));
 const CaregiverConsultConfirmation = lazy(() =>  import("./CaregiverConsultConfirmation"));
-const CaregiverFreeTrial = lazy(() =>  import("./CaregiverFreeTrial"));
 const CaregiverFreeTrialRedesign = lazy(() => import("./CaregiverFreeTrialRedesign"));
 const CaregiverCheckoutConfirmation = lazy(() => import("./CaregiverCheckoutConfirmation"));
 const PrimeLandingPageTest = lazy(() =>  import("./PrimeLandingPageTest"));
@@ -44,6 +43,11 @@ const AARPResourcePagePrototypeB = lazy(() => import("./AARPResourcePagePrototyp
 const AssistedLivingWeek = lazy(() => import("./AssistedLivingWeek"));
 
 
+
+function CaregiverRedesignRedirect() {
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: "/caregiver-free-trial", search, hash }} replace />;
+}
 
 function App() {
   return (
@@ -84,8 +88,8 @@ function App() {
           <Route path="/resourcepagedraft" element={<AARPResourcePageDraft />} />
           <Route path="/caregiverconsult" element={<CaregiverConsult />} />
           <Route path="/caregiverconsult-confirmation" element={<CaregiverConsultConfirmation />} />
-          <Route path="/caregiver-free-trial"  element={<CaregiverFreeTrial />} />
-          <Route path="/caregiver-redesign" element={<CaregiverFreeTrialRedesign />} />
+          <Route path="/caregiver-free-trial" element={<CaregiverFreeTrialRedesign />} />
+          <Route path="/caregiver-redesign" element={<CaregiverRedesignRedirect />} />
           <Route path="/caregiver-checkout-confirmation" element={<CaregiverCheckoutConfirmation />} />
           <Route path="/primelandingpage-test" element={<PrimeLandingPageTest />}/>
           <Route path="/aarp-member-resources-prototype-b" element={<AARPResourcePagePrototypeB />} />

@@ -1,3 +1,4 @@
+import { campaignParams } from "./caregiverAnalytics";
 import Player from "@vimeo/player";
 import "./CaregiverFreeTrialRedesign.css";
 import { HeartHandshake, Leaf, Monitor, Play, Smartphone, Sun, Waves } from "lucide-react";
@@ -25,7 +26,8 @@ function readAttribution() {
   const currentParams = new URLSearchParams(window.location.search);
   const attribution = new URLSearchParams();
   ATTRIBUTION_PARAMS.forEach((param) => {
-    const current = currentParams.get(param);
+    const candidate = currentParams.get(param);
+    const current = candidate && /^[A-Za-z0-9_-]{1,250}$/.test(candidate) ? candidate : null;
     let value = current;
     try {
       const key = "caregiverfreetrial_" + param;
@@ -34,7 +36,7 @@ function readAttribution() {
     } catch {
       // Campaign values on the current URL still work without session storage.
     }
-    if (value) attribution.set(param, value);
+    if (value && /^[A-Za-z0-9_-]{1,250}$/.test(value)) attribution.set(param, value);
   });
   return attribution;
 }
@@ -61,10 +63,12 @@ function pushDataLayer(eventName, params = {}) {
   window.dataLayer.push({ event: eventName, page_id: PAGE_ID, ...params });
 }
 
-function trackCta(buttonText, destinationUrl, ctaLocation) {
+function trackCta(buttonText, destinationUrl, ctaLocation, attribution) {
   pushDataLayer("click_cta", {
     button_text: buttonText,
-    destination_url: destinationUrl,
+    destination_url: new URL(destinationUrl).origin + new URL(destinationUrl).pathname,
+    checkout_provider: "stripe",
+    ...campaignParams(attribution),
     cta_location: ctaLocation,
     offer_type: "30_day_free_trial",
     price_after_trial: 11.99,
@@ -73,9 +77,9 @@ function trackCta(buttonText, destinationUrl, ctaLocation) {
 
 const faqs = [
   ["Do I need to be musical?", "No. Caregiver is designed for everyday caregivers. Lyric Coach speaks upcoming lyrics to help you sing without needing to remember every word."],
-  ["Can I try SingFit without starting a subscription?", "Yes. You can explore a small sample of SingFit Caregiver's music and features directly in your browser without creating an account or providing a credit card. The 30-day free trial is separate and gives you full access to the SingFit Caregiver mobile app."],
-  ["What happens after I start my free trial?", "After subscribing online, download the app, log in, and begin your first guided music session. The first 30 days are free, then the subscription renews at $11.99 per month unless canceled."],
-  ["Can I cancel?", "Yes. Cancel anytime. A credit card is required to start the trial. We'll send a reminder three days before the trial ends."],
+  ["Can I try SingFit without starting a subscription?", "Yes. You can explore a small sample of SingFit Caregiver's music and features directly in your browser without creating an account or providing a payment method. The 30-day free trial is separate and gives you full access to the SingFit Caregiver mobile app."],
+  ["What happens after I start my free trial?", "After subscribing online, download the app, log in, and begin your first guided music session. The first 30 days are free, then the subscription automatically renews at $11.99 per month unless canceled."],
+  ["Can I cancel?", "Yes. Cancel anytime. Cancel before your trial ends to avoid the first charge. A payment method is required to start the trial. We'll remind you before your trial ends."],
 ];
 
 export default function CaregiverFreeTrial() {
@@ -93,8 +97,8 @@ export default function CaregiverFreeTrial() {
   const demoUrl = attribution.toString() ? INTERACTIVE_DEMO_URL + "?" + attribution : INTERACTIVE_DEMO_URL;
 
   useEffect(() => {
-    pushDataLayer("landing_page_view", { page_path: window.location.pathname });
-  }, []);
+    pushDataLayer("landing_page_view", { page_path: window.location.pathname, ...campaignParams(attribution) });
+  }, [attribution]);
 
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -173,7 +177,7 @@ export default function CaregiverFreeTrial() {
   const trialLink = (label, location, variant = "primary") => checkoutUrl ? (
     <a className={'sf-btn sf-btn-' + variant} href={checkoutUrl}
       onClick={() => {
-        trackCta(label, checkoutUrl, location);
+        trackCta(label, checkoutUrl, location, attribution);
         if (location === "mobile_drawer") setMenuOpen(false);
       }}>{label}</a>
   ) : (
@@ -184,7 +188,8 @@ export default function CaregiverFreeTrial() {
   const demoLink = (label, location, variant = "primary") => (
     <a className={'sf-btn sf-btn-' + variant} href={demoUrl}
       onClick={() => pushDataLayer("click_interactive_demo", {
-        button_text: label, destination_url: demoUrl, cta_location: location,
+        button_text: label, destination_url: INTERACTIVE_DEMO_URL, cta_location: location,
+        ...campaignParams(attribution),
       })}>{label}</a>
   );
 
@@ -223,12 +228,12 @@ export default function CaregiverFreeTrial() {
             <div className="sf-hero-action">
               <Monitor aria-hidden="true" />
               {demoLink("Experience How It Works", "hero_primary")}
-              <p>Explore a sample of the app in your browser. No account or credit card required.</p>
+              <p>Explore a sample of the app in your browser. No account or payment method required.</p>
             </div>
             <div className="sf-hero-action">
               <Smartphone aria-hidden="true" />
               {trialLink("Start 30-Day Free Trial", "hero_secondary", "outline")}
-              <p>Get full access to the mobile app. 30 days free, then $11.99/month.<small>Credit card required. Cancel anytime.</small></p>
+              <p>Get full access to the mobile app. 30 days free, then $11.99/month.<small>Payment method required. Cancel anytime.</small></p>
             </div>
           </div>
         </div>
@@ -269,7 +274,7 @@ export default function CaregiverFreeTrial() {
               <p>Choose a goal, explore familiar songs and experience how SingFit's unique Lyric Coach gets everyone singing without needing to read or remember the words.</p>
               <p>Click below to experience a small sample of the SingFit Caregiver app in your browser. When you're ready, start your 30-day free trial.</p>
               {demoLink("Experience How It Works", "how_it_works")}
-              <p className="sf-small-note">No account, download or credit card required.</p>
+              <p className="sf-small-note">No account, download or payment method required.</p>
             </div>
             <div className="sf-goal-preview">
               <p className="sf-eyebrow">A Taste of SingFit Caregiver</p>
@@ -306,7 +311,7 @@ export default function CaregiverFreeTrial() {
             <div className="sf-integrated-offer">
               <p className="sf-offer-terms"><strong>30 days free</strong>, then $11.99/month. Cancel anytime.</p>
               {trialLink("Start 30-Day Free Trial", "pricing_card")}
-              <p className="sf-offer-note">Credit card required. Renews automatically unless canceled. We'll remind you 3 days before the trial ends.</p>
+              <p className="sf-offer-note">Payment method required. Automatically renews unless canceled.<br />We'll remind you before your trial ends.</p>
             </div>
           </div>
           <div className="sf-product-visual">

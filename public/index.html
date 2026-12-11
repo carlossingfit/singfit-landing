@@ -1,6 +1,28 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>
+  // Consume the private Stripe return parameter before loading third-party resources.
+  (function () {
+    if (!/^\/caregiver-checkout-confirmation\/?$/i.test(location.pathname)) return;
+    var url = new URL(location.href);
+    var ids = url.searchParams.getAll("session_id");
+    if (!ids.length) return;
+    var session = ids.length === 1 && /^cs_(test|live)_[A-Za-z0-9]{10,200}$/.test(ids[0]) ? ids[0] : "";
+    var checkoutEntry = session ? String(Date.now()) + "-" + Math.random().toString(36).slice(2) : "";
+    url.searchParams.delete("session_id");
+    try {
+      history.replaceState(Object.assign({}, history.state, { caregiverCheckoutEntry: checkoutEntry }),
+        "", url.pathname + url.search + url.hash);
+    } catch (_) {
+      window.caregiverCheckoutUrlUnsafe = true;
+    }
+    window.readCaregiverCheckoutSession = function () { return session; };
+    try {
+      if (session) sessionStorage.setItem("caregiverCheckoutSession:" + checkoutEntry, session);
+    } catch (_) {}
+  })();
+</script>
   <meta name="robots" content="noindex, nofollow" />
 <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -24,7 +46,7 @@
   />
   <!-- Google Tag Manager -->
 <script>
-  (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+  (function(w,d,s,l,i){if(w.caregiverCheckoutUrlUnsafe)return;w[l]=w[l]||[];w[l].push({'gtm.start':
   new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
   j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
