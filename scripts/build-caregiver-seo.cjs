@@ -1,0 +1,47 @@
+const fs = require("node:fs");
+const path = require("node:path");
+
+const output = path.resolve(process.env.BUILD_PATH || "build");
+const file = name => path.join(output, name);
+const html = fs.readFileSync(file("index.html"), "utf8");
+const origin = "https://musicismedicine.singfit.com";
+const canonical = origin + "/caregiver-free-trial";
+const preview = process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production";
+
+// Keep the original SPA shell intact, including checkout handling and GTM.
+const robots = /<meta\b[^>]*\bname=["']?robots\b[^>]*>/gi;
+const title = /<title>[^<]*<\/title>/i;
+if (!html.match(robots)?.every(tag => /noindex/i.test(tag)) || !title.test(html)) {
+  throw new Error("Expected a restricted React shell with a title");
+}
+const caregiver = html.replace(robots, "").replace(title, `<title>Music App for Dementia Caregivers | SingFit</title>
+<meta name="description" content="Discover therapeutic singing activities designed by music therapists for dementia caregivers. Explore the interactive demo and start your 30-day free trial.">
+<link rel="canonical" href="${canonical}">`);
+fs.writeFileSync(file("caregiver-free-trial.html"), preview ? html : caregiver);
+
+// Vercel selects the robots policy by host. Avoid a static /robots.txt
+// taking precedence over those rewrites.
+const restricted = fs.readFileSync(file("robots.txt"), "utf8");
+fs.renameSync(file("robots.txt"), file("restricted-robots.txt"));
+fs.writeFileSync(file("caregiver-robots.txt"), preview ? restricted : `User-agent: *
+Disallow: /
+Allow: /caregiver-free-trial$
+Allow: /caregiver-free-trial?
+Allow: /caregiver-redesign$
+Allow: /caregiver-redesign?
+Allow: /static/
+Allow: /asset-01.png$
+Allow: /asset-03.webp$
+Allow: /SingFit-Caregiver-Landing-Page-Thumbnail-No-Play.jpg$
+Allow: /Fixed%20Laina%20Testimonial%20Image.png$
+Allow: /favicon.ico$
+Allow: /jessiewithgroup-optimized.webp$
+Allow: /sitemap.xml$
+
+Sitemap: ${origin}/sitemap.xml
+`);
+fs.writeFileSync(file("sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>${canonical}</loc></url>
+</urlset>
+`);

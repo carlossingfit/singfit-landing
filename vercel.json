@@ -1,9 +1,17 @@
 {
   "headers": [
     {
+      "source": "/((?!caregiver-free-trial$).*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/caregiver-free-trial",
+      "missing": [{ "type": "host", "value": "musicismedicine.singfit.com" }],
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
         { "key": "X-Frame-Options", "value": "ALLOWALL" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
@@ -20,7 +28,7 @@
     {
       "source": "/caregiver-redesign",
       "destination": "/caregiver-free-trial",
-      "permanent": false
+      "permanent": true
     },
     {
       "source": "/",
@@ -62,6 +70,20 @@
     {
       "source": "/demo/:path*",
       "destination": "https://singfit-free.vercel.app/demo/:path*"
+    },
+    {
+      "source": "/caregiver-free-trial",
+      "has": [{ "type": "host", "value": "musicismedicine.singfit.com" }],
+      "destination": "/caregiver-free-trial.html"
+    },
+    {
+      "source": "/robots.txt",
+      "has": [{ "type": "host", "value": "musicismedicine.singfit.com" }],
+      "destination": "/caregiver-robots.txt"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "/restricted-robots.txt"
     },
     {
       "source": "/(.*)",

@@ -39,9 +39,13 @@ test("checkout and lead rewrites precede the demo and SPA fallback", () => {
   assert.equal(rewrites[0].destination, "/api/stripe/verify-checkout");
   assert.equal(rewrites[1].source, "/api/lead");
   assert.equal(new URL(rewrites[1].destination).hostname, "hook.us2.make.com");
+  const production = [{ type: "host", value: "musicismedicine.singfit.com" }];
   assert.deepEqual(rewrites.slice(2), [
     { source: "/demo", destination: "https://singfit-free.vercel.app/demo/index.html" },
     { source: "/demo/:path*", destination: "https://singfit-free.vercel.app/demo/:path*" },
+    { source: "/caregiver-free-trial", has: production, destination: "/caregiver-free-trial.html" },
+    { source: "/robots.txt", has: production, destination: "/caregiver-robots.txt" },
+    { source: "/robots.txt", destination: "/restricted-robots.txt" },
     { source: "/(.*)", destination: "/" },
   ]);
 });
