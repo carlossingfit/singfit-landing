@@ -1,5 +1,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
+const hero = require("../src/caregiverHero.json");
 
 const output = path.resolve(process.env.BUILD_PATH || "build");
 const file = name => path.join(output, name);
@@ -17,7 +18,15 @@ if (!html.match(robots)?.every(tag => /noindex/i.test(tag)) || !title.test(html)
 const caregiver = html.replace(robots, "").replace(title, `<title>Music App for Dementia Caregivers | SingFit</title>
 <meta name="description" content="Discover therapeutic singing activities designed by music therapists for dementia caregivers. Explore the interactive demo and start your 30-day free trial.">
 <link rel="canonical" href="${canonical}">`);
-fs.writeFileSync(file("caregiver-free-trial.html"), preview ? html : caregiver);
+// No href fallback: browsers without responsive preload support should
+// wait for the image instead of downloading a second, mismatched size.
+const shell = (preview ? html : caregiver)
+  .replace(/<link\b[^>]*href="\/jessiewithgroup-optimized\.webp"[^>]*>/,
+    `<link rel="preload" as="image" type="image/webp" imagesrcset="${hero.srcSet}" imagesizes="${hero.sizes}" fetchpriority="high">`)
+  .replace(/<link\b[^>]*href="https:\/\/fonts\.googleapis\.com\/css2[^"]*"[^>]*>/, link =>
+    link.replace('rel="stylesheet"', 'rel="stylesheet" media="print" onload="this.onload=null;this.media=\'all\'"') +
+    `<noscript>${link}</noscript>`);
+fs.writeFileSync(file("caregiver-free-trial.html"), shell);
 
 // Vercel selects the robots policy by host. Avoid a static /robots.txt
 // taking precedence over those rewrites.
@@ -32,8 +41,8 @@ Allow: /caregiver-redesign?
 Allow: /static/
 Allow: /asset-01.png$
 Allow: /asset-03.webp$
-Allow: /SingFit-Caregiver-Landing-Page-Thumbnail-No-Play.jpg$
-Allow: /Fixed%20Laina%20Testimonial%20Image.png$
+${hero.srcSet.split(", ").map(candidate => "Allow: " + candidate.split(" ")[0] + "$").join("\n")}
+Allow: /caregiver-laina.webp$
 Allow: /favicon.ico$
 Allow: /jessiewithgroup-optimized.webp$
 Allow: /sitemap.xml$

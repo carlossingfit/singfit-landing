@@ -1,6 +1,7 @@
 import { campaignParams } from "./caregiverAnalytics";
 import Player from "@vimeo/player";
 import "./CaregiverFreeTrialRedesign.css";
+import hero from "./caregiverHero.json";
 import { HeartHandshake, Leaf, Monitor, Play, Smartphone, Sun, Waves } from "lucide-react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
@@ -86,6 +87,7 @@ export default function CaregiverFreeTrial() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [videoRequested, setVideoRequested] = useState(false);
   const [videoUnavailable, setVideoUnavailable] = useState(false);
+  const [posterReady, setPosterReady] = useState(false);
   const vimeoRef = useRef(null);
   const explainerRef = useRef(null);
   const vimeoStarted = useRef(false);
@@ -95,6 +97,20 @@ export default function CaregiverFreeTrial() {
   const attribution = useMemo(readAttribution, []);
   const checkoutUrl = useMemo(() => buildCheckoutUrl(attribution), [attribution]);
   const demoUrl = attribution.toString() ? INTERACTIVE_DEMO_URL + "?" + attribution : INTERACTIVE_DEMO_URL;
+
+  useEffect(() => {
+    if (!window.IntersectionObserver) {
+      setPosterReady(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setPosterReady(true);
+      observer.disconnect();
+    }, { rootMargin: "400px 0px" });
+    observer.observe(vimeoRef.current);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     pushDataLayer("landing_page_view", { page_path: window.location.pathname, ...campaignParams(attribution) });
@@ -193,6 +209,11 @@ export default function CaregiverFreeTrial() {
       })}>{label}</a>
   );
 
+  const thumbnail = (
+    <img src="/caregiver-hero-1280.webp" srcSet={hero.srcSet} sizes={hero.sizes}
+      fetchpriority="high" alt="" />
+  );
+
   return (
     <main className="sf-caregiver-redesign" id="main-content">
       <a className="sf-skip" href="#sf-hero">Skip to content</a>
@@ -242,19 +263,20 @@ export default function CaregiverFreeTrial() {
             <iframe ref={explainerRef} src={HERO_VIDEO_URL + "?autoplay=1"}
               title="SingFit Caregiver video" allow="autoplay; fullscreen; picture-in-picture"
               referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
-          ) : (
+          ) : videoUnavailable ? (
             <>
-              <img src="/SingFit-Caregiver-Landing-Page-Thumbnail-No-Play.jpg" alt="" />
-              {videoUnavailable ? (
-                <p className="sf-hero-video-status" role="status">
-                  This video is currently unavailable here.{" "}
-                  <a href="https://vimeo.com/1251859443" target="_blank" rel="noreferrer">Watch on Vimeo</a>
-                </p>
-              ) : (
-                <button className="sf-hero-play" type="button" aria-label="Play SingFit Caregiver video"
-                  onClick={() => setVideoRequested(true)}><Play aria-hidden="true" fill="currentColor" /></button>
-              )}
+              {thumbnail}
+              <p className="sf-hero-video-status" role="status">
+                This video is currently unavailable here.{" "}
+                <a href="https://vimeo.com/1251859443" target="_blank" rel="noreferrer">Watch on Vimeo</a>
+              </p>
             </>
+          ) : (
+            <button className="sf-hero-thumbnail" type="button" aria-label="Play SingFit Caregiver video"
+              onClick={() => setVideoRequested(true)}>
+              {thumbnail}
+              <span className="sf-hero-play"><Play aria-hidden="true" fill="currentColor" /></span>
+            </button>
           )}
         </div>
       </section>
@@ -329,7 +351,7 @@ export default function CaregiverFreeTrial() {
               <h2 id="sf-stories-title">See what connection looks like</h2>
               <p>Watch Laina and her mother share how singing together creates moments of joy and connection.</p>
             </div>
-            <div className="sf-testimonial-video" style={{ "--sf-testimonial-poster": "url('/Fixed Laina Testimonial Image.png')" }}>
+            <div className="sf-testimonial-video" style={posterReady ? { "--sf-testimonial-poster": "url('/caregiver-laina.webp')" } : undefined}>
               <iframe ref={vimeoRef} id="singfit-session-video"
                 src="https://player.vimeo.com/video/1194167243?api=1&badge=0&autopause=0&player_id=singfit-session-video&app_id=58479"
                 title="Laina shares her experience using SingFit with her mother"

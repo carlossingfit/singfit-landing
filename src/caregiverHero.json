@@ -1,0 +1,4 @@
+{
+  "srcSet": "/caregiver-hero-480.webp 480w, /caregiver-hero-768.webp 768w, /caregiver-hero-1024.webp 1024w, /caregiver-hero-1280.webp 1280w",
+  "sizes": "(max-width: 700px) calc(100vw - 48px), (max-width: 900px) calc(48.25vw - 24px), (max-width: 1376px) calc(48.25vw - 48px), 616px"
+}

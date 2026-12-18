@@ -1,10 +1,85 @@
 ﻿import React, { act } from "react";
 import { createRoot } from "react-dom/client";
+import hero from "./caregiverHero.json";
+import Player from "@vimeo/player";
+
+jest.mock("@vimeo/player", () => jest.fn());
+
+beforeAll(() => {
+  process.env.REACT_APP_CAREGIVER_STRIPE_CHECKOUT_URL =
+    "https://buy.stripe.com/Example?client_reference_id=private";
+});
+
+test.each(["img", "svg"])("hero %s starts one player through the same accessible button", target => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  const Landing = require("./CaregiverFreeTrialRedesign").default;
+  const events = {};
+  Player.mockImplementation(() => ({
+    on: (name, callback) => { events[name] = callback; },
+    off: jest.fn(),
+    ready: () => Promise.resolve(),
+  }));
+  window.dataLayer = [];
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    act(() => root.render(<Landing />));
+    const media = container.querySelector(".sf-hero-media");
+    const button = media.querySelector("button");
+    expect(button.getAttribute("aria-label")).toBe("Play SingFit Caregiver video");
+    expect(button.tabIndex).toBe(0);
+    expect(button.querySelector("button, a, iframe")).toBeNull();
+    act(() => button.querySelector(target).dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    expect(Player).toHaveBeenCalledTimes(1);
+    expect(Player).toHaveBeenCalledWith(media.querySelector("iframe"));
+    expect(media.querySelector("button")).toBeNull();
+    events.play();
+    events.play();
+    expect(window.dataLayer.filter(item => item.event === "video_start")).toHaveLength(1);
+    act(() => events.error());
+    expect(media.querySelector("a").hostname).toBe("vimeo.com");
+    expect(media.querySelector("button")).toBeNull();
+  } finally {
+    act(() => root.unmount());
+  }
+});
+
+test("hero loads eagerly and the testimonial poster appears near the viewport without replacing Vimeo", () => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  const Landing = require("./CaregiverFreeTrialRedesign").default;
+  const original = window.IntersectionObserver;
+  let notify;
+  const observer = { observe: jest.fn(), disconnect: jest.fn() };
+  window.IntersectionObserver = jest.fn(callback => {
+    notify = callback;
+    return observer;
+  });
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    act(() => root.render(<Landing />));
+    const image = container.querySelector(".sf-hero-media img");
+    expect(image.getAttribute("fetchpriority")).toBe("high");
+    expect(image.getAttribute("srcset")).toBe(hero.srcSet);
+    expect(image.getAttribute("sizes")).toBe(hero.sizes);
+    expect(image.getAttribute("loading")).not.toBe("lazy");
+    const video = container.querySelector(".sf-testimonial-video");
+    const player = video.querySelector("iframe");
+    expect(observer.observe).toHaveBeenCalledWith(player);
+    act(() => notify([{ isIntersecting: false }]));
+    expect(video.style.getPropertyValue("--sf-testimonial-poster")).toBe("");
+    act(() => notify([{ isIntersecting: true }]));
+    expect(video.style.getPropertyValue("--sf-testimonial-poster")).toContain("caregiver-laina.webp");
+    expect(video.querySelector("iframe")).toBe(player);
+    expect(observer.disconnect).toHaveBeenCalled();
+  } finally {
+    act(() => root.unmount());
+    window.IntersectionObserver = original;
+  }
+});
 
 test("Demo and Stripe CTAs emit distinct events once per click", () => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
-  process.env.REACT_APP_CAREGIVER_STRIPE_CHECKOUT_URL =
-    "https://buy.stripe.com/Example?client_reference_id=private";
   const Landing = require("./CaregiverFreeTrialRedesign").default;
   sessionStorage.clear();
   window.history.replaceState(null, "", "/caregiver-free-trial?utm_content=original&utm_source=email");

@@ -221,6 +221,16 @@
 .sf-caregiver-redesign .sf-hero-action .sf-btn { min-height: 54px; padding: 10px 8px; font-size: 18px; }
 .sf-caregiver-redesign .sf-hero-action p { color: var(--sf-soft); font-size: 17px; line-height: 1.4; }
 .sf-caregiver-redesign .sf-hero-action small { display: block; margin-top: 3px; font-size: 15px; }
+.sf-caregiver-redesign .sf-hero-thumbnail {
+  display: block;
+  position: relative;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  cursor: pointer;
+}
 .sf-caregiver-redesign .sf-hero-media { position: relative; min-width: 0; }
 .sf-caregiver-redesign .sf-hero-media :is(img, iframe) {
   display: block;
@@ -245,9 +255,8 @@
   border: 2px solid white;
   border-radius: 50%;
   background: var(--sf-rust);
-  cursor: pointer;
 }
-.sf-caregiver-redesign .sf-hero-play:hover { background: var(--sf-cta-hover); }
+.sf-caregiver-redesign .sf-hero-thumbnail:hover .sf-hero-play { background: var(--sf-cta-hover); }
 .sf-caregiver-redesign p.sf-hero-video-status { padding: 8px 14px; border-radius: 8px; background: var(--sf-ink); text-align: center; }
 .sf-caregiver-redesign .sf-goal-preview {
   padding: clamp(20px, 3vw, 32px);
