@@ -188,9 +188,13 @@ export default function CaregiverFreeTrial() {
     };
     player.on("error", handleError);
     player.ready().catch(showFallback);
-    // Touch browsers may mute iframe autoplay. Request normal playback once
-    // and leave Vimeo's controls available if the browser requires a direct tap.
-    if (heroSrc === TOUCH_HERO_URL) player.play().catch(handleError);
+    // The embed URL alone doesn't guarantee the player's initial mute state.
+    // Leave native Play available if Vimeo can't start with sound.
+    if (heroSrc === TOUCH_HERO_URL) {
+      player.setMuted(false).catch(() => true).then(muted => {
+        if (active && muted === false) return player.play();
+      }).catch(handleError);
+    }
     return () => {
       active = false;
       ["play", "timeupdate", "ended", "error"].forEach((event) => player.off(event));

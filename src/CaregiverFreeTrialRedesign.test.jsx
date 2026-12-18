@@ -10,7 +10,9 @@ beforeAll(() => {
     "https://buy.stripe.com/Example?client_reference_id=private";
 });
 
-test.each(["img", "svg"])("hero %s starts one player through the same accessible button", target => {
+test.each([
+  ["img", false], ["svg", false], ["img", true],
+])("hero %s starts one player through the same accessible button (muted=%s)", async (target, muted) => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
   const Landing = require("./CaregiverFreeTrialRedesign").default;
   const events = {};
@@ -18,7 +20,9 @@ test.each(["img", "svg"])("hero %s starts one player through the same accessible
   const touch = target === "img";
   window.matchMedia = query => ({ matches: touch && query === "(pointer: coarse)" });
   const play = jest.fn().mockResolvedValue(undefined);
+  const setMuted = jest.fn().mockResolvedValue(muted);
   Player.mockImplementation(() => ({
+    setMuted,
     play,
     on: (name, callback) => { events[name] = callback; },
     off: jest.fn(),
@@ -34,12 +38,16 @@ test.each(["img", "svg"])("hero %s starts one player through the same accessible
     expect(button.getAttribute("aria-label")).toBe("Play SingFit Caregiver video");
     expect(button.tabIndex).toBe(0);
     expect(button.querySelector("button, a, iframe")).toBeNull();
-    act(() => button.querySelector(target).dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    await act(async () => {
+      button.querySelector(target).dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
     expect(Player).toHaveBeenCalledTimes(1);
     expect(Player).toHaveBeenCalledWith(media.querySelector("iframe"));
     const frame = media.querySelector("iframe");
     expect(new URL(frame.src).search).toBe(touch ? "?muted=0" : "?autoplay=1");
-    expect(play).toHaveBeenCalledTimes(touch ? 1 : 0);
+    expect(setMuted).toHaveBeenCalledTimes(touch ? 1 : 0);
+    if (touch) expect(setMuted).toHaveBeenCalledWith(false);
+    expect(play).toHaveBeenCalledTimes(touch && !muted ? 1 : 0);
     act(() => events.error({ name: "NotAllowedError" }));
     expect(media.querySelector("iframe")).toBe(frame);
     expect(media.querySelector("button")).toBeNull();
