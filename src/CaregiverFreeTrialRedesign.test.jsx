@@ -14,7 +14,12 @@ test.each(["img", "svg"])("hero %s starts one player through the same accessible
   global.IS_REACT_ACT_ENVIRONMENT = true;
   const Landing = require("./CaregiverFreeTrialRedesign").default;
   const events = {};
+  const originalMedia = window.matchMedia;
+  const touch = target === "img";
+  window.matchMedia = query => ({ matches: touch && query === "(pointer: coarse)" });
+  const play = jest.fn().mockResolvedValue(undefined);
   Player.mockImplementation(() => ({
+    play,
     on: (name, callback) => { events[name] = callback; },
     off: jest.fn(),
     ready: () => Promise.resolve(),
@@ -32,6 +37,11 @@ test.each(["img", "svg"])("hero %s starts one player through the same accessible
     act(() => button.querySelector(target).dispatchEvent(new MouseEvent("click", { bubbles: true })));
     expect(Player).toHaveBeenCalledTimes(1);
     expect(Player).toHaveBeenCalledWith(media.querySelector("iframe"));
+    const frame = media.querySelector("iframe");
+    expect(new URL(frame.src).search).toBe(touch ? "?muted=0" : "?autoplay=1");
+    expect(play).toHaveBeenCalledTimes(touch ? 1 : 0);
+    act(() => events.error({ name: "NotAllowedError" }));
+    expect(media.querySelector("iframe")).toBe(frame);
     expect(media.querySelector("button")).toBeNull();
     events.play();
     events.play();
@@ -41,6 +51,7 @@ test.each(["img", "svg"])("hero %s starts one player through the same accessible
     expect(media.querySelector("button")).toBeNull();
   } finally {
     act(() => root.unmount());
+    window.matchMedia = originalMedia;
   }
 });
 

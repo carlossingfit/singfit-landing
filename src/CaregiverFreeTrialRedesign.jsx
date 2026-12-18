@@ -11,6 +11,7 @@ const EXPLAINER_VIDEO_NAME = "caregiver_lyric_coach_explainer";
 const CHECKOUT_URL = process.env.REACT_APP_CAREGIVER_STRIPE_CHECKOUT_URL;
 const INTERACTIVE_DEMO_URL = "/demo";
 const HERO_VIDEO_URL = "https://player.vimeo.com/video/1251859443";
+const TOUCH_HERO_URL = HERO_VIDEO_URL + "?muted=0";
 
 const goals = [
   ["Reduce Anxiety", HeartHandshake],
@@ -77,7 +78,7 @@ function trackCta(buttonText, destinationUrl, ctaLocation, attribution) {
 }
 
 const faqs = [
-  ["Do I need to have a musical background?", "No. Caregiver is designed for everyday caregivers. Lyric Coach speaks upcoming lyrics to help you sing without needing to remember every word."],
+  ["Do I need to have a musical background?", "No. Caregiver is designed for everyday caregivers. The Lyric Coach speaks upcoming lyrics to help you sing without needing to remember every word."],
   ["Can I try SingFit without starting a subscription?", "Yes. You can explore a small sample of SingFit Caregiver's music and features directly in your browser without creating an account or providing a payment method. The 30-day free trial is separate and gives you full access to the SingFit Caregiver mobile app."],
   ["What happens after I start my free trial?", "After subscribing online, download the app, log in, and begin your first guided music session. The first 30 days are free, then the subscription automatically renews at $11.99 per month unless canceled."],
   ["Can I cancel?", "Yes. Cancel anytime. Cancel before your trial ends to avoid the first charge. A payment method is required to start the trial. We'll remind you before your trial ends."],
@@ -85,7 +86,7 @@ const faqs = [
 
 export default function CaregiverFreeTrial() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [videoRequested, setVideoRequested] = useState(false);
+  const [heroSrc, setHeroSrc] = useState(null);
   const [videoUnavailable, setVideoUnavailable] = useState(false);
   const [posterReady, setPosterReady] = useState(false);
   const vimeoRef = useRef(null);
@@ -164,7 +165,7 @@ export default function CaregiverFreeTrial() {
   };
 
   useEffect(() => {
-    if (!videoRequested || videoUnavailable) return undefined;
+    if (!heroSrc || videoUnavailable) return undefined;
     const player = new Player(explainerRef.current);
     let active = true;
     player.on("play", () => {
@@ -182,13 +183,19 @@ export default function CaregiverFreeTrial() {
     });
     player.on("ended", () => pushDataLayer("video_complete", { video_name: EXPLAINER_VIDEO_NAME, percent: 100 }));
     const showFallback = () => { if (active) setVideoUnavailable(true); };
-    player.on("error", showFallback);
+    const handleError = error => {
+      if (error?.name !== "NotAllowedError") showFallback();
+    };
+    player.on("error", handleError);
     player.ready().catch(showFallback);
+    // Touch browsers may mute iframe autoplay. Request normal playback once
+    // and leave Vimeo's controls available if the browser requires a direct tap.
+    if (heroSrc === TOUCH_HERO_URL) player.play().catch(handleError);
     return () => {
       active = false;
       ["play", "timeupdate", "ended", "error"].forEach((event) => player.off(event));
     };
-  }, [videoRequested, videoUnavailable]);
+  }, [heroSrc, videoUnavailable]);
 
   const trialLink = (label, location, variant = "primary") => checkoutUrl ? (
     <a className={'sf-btn sf-btn-' + variant} href={checkoutUrl}
@@ -259,8 +266,8 @@ export default function CaregiverFreeTrial() {
           </div>
         </div>
         <div className="sf-hero-media">
-          {videoRequested && !videoUnavailable ? (
-            <iframe ref={explainerRef} src={HERO_VIDEO_URL + "?autoplay=1"}
+          {heroSrc && !videoUnavailable ? (
+            <iframe ref={explainerRef} src={heroSrc}
               title="SingFit Caregiver video" allow="autoplay; fullscreen; picture-in-picture"
               referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
           ) : videoUnavailable ? (
@@ -273,7 +280,8 @@ export default function CaregiverFreeTrial() {
             </>
           ) : (
             <button className="sf-hero-thumbnail" type="button" aria-label="Play SingFit Caregiver video"
-              onClick={() => setVideoRequested(true)}>
+              onClick={() => setHeroSrc(window.matchMedia?.("(pointer: coarse)").matches
+                ? TOUCH_HERO_URL : HERO_VIDEO_URL + "?autoplay=1")}>
               {thumbnail}
               <span className="sf-hero-play"><Play aria-hidden="true" fill="currentColor" /></span>
             </button>
