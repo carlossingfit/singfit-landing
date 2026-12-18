@@ -86,7 +86,14 @@ const faqs = [
 
 export default function CaregiverFreeTrial() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [heroSrc, setHeroSrc] = useState(null);
+  const [heroSrc, setHeroSrc] = useState(() => {
+    // Temporary mobile QA: let the visitor tap Vimeo's own Play control.
+    if (new URLSearchParams(window.location.search).get("heroVideoQA") === "1" &&
+        window.matchMedia?.("(pointer: coarse)").matches) {
+      return HERO_VIDEO_URL + "?autoplay=0&muted=0&playsinline=1&preload=none&controls=1";
+    }
+    return null;
+  });
   const [videoUnavailable, setVideoUnavailable] = useState(false);
   const [posterReady, setPosterReady] = useState(false);
   const vimeoRef = useRef(null);

@@ -63,6 +63,48 @@ test.each([
   }
 });
 
+test.each([
+  ["?utm_source=test&heroVideoQA=1", true, true],
+  ["?heroVideoQA=1", false, false],
+  ["?heroVideoQA=0", true, false],
+  ["", true, false],
+])("native hero QA isolation: %s, touch=%s", async (search, touch, native) => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  const Landing = require("./CaregiverFreeTrialRedesign").default;
+  const previousUrl = window.location.href;
+  const previousMedia = window.matchMedia;
+  window.history.replaceState(null, "", "/caregiver-free-trial" + search);
+  window.matchMedia = () => ({ matches: touch });
+  const player = {
+    on: jest.fn(), off: jest.fn(), ready: () => Promise.resolve(),
+    play: jest.fn(), setMuted: jest.fn(),
+  };
+  Player.mockImplementation(() => player);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => { root.render(<Landing />); });
+    const media = container.querySelector(".sf-hero-media");
+    const frame = media.querySelector("iframe");
+    if (native) {
+      expect(media.querySelector("button")).toBeNull();
+      expect(Object.fromEntries(new URL(frame.src).searchParams)).toEqual({
+        autoplay: "0", muted: "0", playsinline: "1", preload: "none", controls: "1",
+      });
+      expect(player.on).toHaveBeenCalledWith("play", expect.any(Function));
+    } else {
+      expect(frame).toBeNull();
+      expect(media.querySelector("button img")).not.toBeNull();
+    }
+    expect(player.play).not.toHaveBeenCalled();
+    expect(player.setMuted).not.toHaveBeenCalled();
+  } finally {
+    act(() => root.unmount());
+    window.matchMedia = previousMedia;
+    window.history.replaceState(null, "", previousUrl);
+  }
+});
+
 test("hero loads eagerly and the testimonial poster appears near the viewport without replacing Vimeo", () => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
   const Landing = require("./CaregiverFreeTrialRedesign").default;
