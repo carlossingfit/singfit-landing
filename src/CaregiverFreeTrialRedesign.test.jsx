@@ -44,6 +44,7 @@ test.each([
     expect(Player).toHaveBeenCalledTimes(1);
     expect(Player).toHaveBeenCalledWith(media.querySelector("iframe"));
     const frame = media.querySelector("iframe");
+    expect(frame.hasAttribute("style")).toBe(false);
     expect(new URL(frame.src).search).toBe(touch ? "?muted=0" : "?autoplay=1");
     expect(setMuted).toHaveBeenCalledTimes(touch ? 1 : 0);
     if (touch) expect(setMuted).toHaveBeenCalledWith(false);
@@ -66,6 +67,7 @@ test.each([
 test.each([
   ["?utm_source=test&heroVideoQA=1", true, true],
   ["?heroVideoQA=1", false, false],
+  ["", false, false],
   ["?heroVideoQA=0", true, false],
   ["", true, false],
 ])("native hero QA isolation: %s, touch=%s", async (search, touch, native) => {
@@ -86,15 +88,25 @@ test.each([
     await act(async () => { root.render(<Landing />); });
     const media = container.querySelector(".sf-hero-media");
     const frame = media.querySelector("iframe");
+    expect(media.classList.contains("sf-hero-desktop-qa")).toBe(false);
     if (native) {
-      expect(media.querySelector("button")).toBeNull();
+      expect(media.querySelector("button, img")).toBeNull();
+      expect(frame.style.aspectRatio).toBe("16 / 9");
       expect(Object.fromEntries(new URL(frame.src).searchParams)).toEqual({
         autoplay: "0", muted: "0", playsinline: "1", preload: "none", controls: "1",
+        play_button_position: "center", progress_bar: "1", volume: "1", fullscreen: "1",
+        colors: "10243a,6394a6,ffffff,10243a",
       });
       expect(player.on).toHaveBeenCalledWith("play", expect.any(Function));
     } else {
       expect(frame).toBeNull();
       expect(media.querySelector("button img")).not.toBeNull();
+      if (!touch) {
+        expect(media.querySelector(".sf-hero-play")).not.toBeNull();
+        await act(async () => { media.querySelector("button").click(); });
+        expect(media.querySelector("iframe").src).toBe("https://player.vimeo.com/video/1251859443?autoplay=1");
+        expect(media.classList.contains("sf-hero-desktop-qa")).toBe(search === "?heroVideoQA=1");
+      }
     }
     expect(player.play).not.toHaveBeenCalled();
     expect(player.setMuted).not.toHaveBeenCalled();

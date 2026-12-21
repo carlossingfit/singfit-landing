@@ -12,6 +12,11 @@ const CHECKOUT_URL = process.env.REACT_APP_CAREGIVER_STRIPE_CHECKOUT_URL;
 const INTERACTIVE_DEMO_URL = "/demo";
 const HERO_VIDEO_URL = "https://player.vimeo.com/video/1251859443";
 const TOUCH_HERO_URL = HERO_VIDEO_URL + "?muted=0";
+const DESKTOP_HERO_URL = HERO_VIDEO_URL + "?autoplay=1";
+const QA_HERO_URL = HERO_VIDEO_URL +
+  "?autoplay=0&muted=0&playsinline=1&preload=none&controls=1" +
+  "&play_button_position=center&progress_bar=1&volume=1&fullscreen=1" +
+  "&colors=10243a,6394a6,ffffff,10243a";
 
 const goals = [
   ["Reduce Anxiety", HeartHandshake],
@@ -86,15 +91,16 @@ const faqs = [
 
 export default function CaregiverFreeTrial() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [heroQA] = useState(() => new URLSearchParams(window.location.search).get("heroVideoQA") === "1");
   const [heroSrc, setHeroSrc] = useState(() => {
     // Temporary mobile QA: let the visitor tap Vimeo's own Play control.
-    if (new URLSearchParams(window.location.search).get("heroVideoQA") === "1" &&
-        window.matchMedia?.("(pointer: coarse)").matches) {
-      return HERO_VIDEO_URL + "?autoplay=0&muted=0&playsinline=1&preload=none&controls=1";
+    if (heroQA && window.matchMedia?.("(pointer: coarse)").matches) {
+      return QA_HERO_URL;
     }
     return null;
   });
   const [videoUnavailable, setVideoUnavailable] = useState(false);
+  const desktopPlaybackQA = heroQA && heroSrc === DESKTOP_HERO_URL && !videoUnavailable;
   const [posterReady, setPosterReady] = useState(false);
   const vimeoRef = useRef(null);
   const explainerRef = useRef(null);
@@ -276,9 +282,10 @@ export default function CaregiverFreeTrial() {
             </div>
           </div>
         </div>
-        <div className="sf-hero-media">
+        <div className={desktopPlaybackQA ? "sf-hero-media sf-hero-desktop-qa" : "sf-hero-media"}>
           {heroSrc && !videoUnavailable ? (
             <iframe ref={explainerRef} src={heroSrc}
+              style={heroSrc === QA_HERO_URL ? { aspectRatio: "16 / 9" } : undefined}
               title="SingFit Caregiver video" allow="autoplay; fullscreen; picture-in-picture"
               referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
           ) : videoUnavailable ? (
@@ -292,7 +299,7 @@ export default function CaregiverFreeTrial() {
           ) : (
             <button className="sf-hero-thumbnail" type="button" aria-label="Play SingFit Caregiver video"
               onClick={() => setHeroSrc(window.matchMedia?.("(pointer: coarse)").matches
-                ? TOUCH_HERO_URL : HERO_VIDEO_URL + "?autoplay=1")}>
+                ? TOUCH_HERO_URL : DESKTOP_HERO_URL)}>
               {thumbnail}
               <span className="sf-hero-play"><Play aria-hidden="true" fill="currentColor" /></span>
             </button>

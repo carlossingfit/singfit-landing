@@ -241,6 +241,16 @@
   border-radius: 16px;
   background: var(--sf-ink);
 }
+.sf-caregiver-redesign .sf-hero-media.sf-hero-desktop-qa {
+  aspect-ratio: 1.38;
+  display: grid;
+  align-items: center;
+  background: var(--sf-ivory);
+}
+.sf-caregiver-redesign .sf-hero-desktop-qa iframe {
+  aspect-ratio: 16 / 9;
+  background: transparent;
+}
 .sf-caregiver-redesign .sf-hero-play, .sf-caregiver-redesign p.sf-hero-video-status {
   position: absolute;
   inset: 50% auto auto 50%;
