@@ -77,7 +77,10 @@ test.each([
   const previousMedia = window.matchMedia;
   window.history.replaceState(null, "", "/caregiver-free-trial" + search);
   window.matchMedia = () => ({ matches: touch });
+  const english = { label: "English", language: "en", kind: "subtitles" };
   const player = {
+    getTextTracks: jest.fn().mockResolvedValueOnce([{ ...english, mode: "disabled" }])
+      .mockResolvedValueOnce([{ ...english, mode: "showing" }]),
     on: jest.fn(), off: jest.fn(), ready: () => Promise.resolve(),
     play: jest.fn(), setMuted: jest.fn(),
   };
@@ -88,6 +91,7 @@ test.each([
     await act(async () => { root.render(<Landing />); });
     const media = container.querySelector(".sf-hero-media");
     const frame = media.querySelector("iframe");
+    const log = container.querySelector('[aria-label="Vimeo caption diagnostics"]');
     expect(media.classList.contains("sf-hero-desktop-qa")).toBe(false);
     if (native) {
       expect(media.querySelector("button, img")).toBeNull();
@@ -98,7 +102,27 @@ test.each([
         colors: "10243a,6394a6,ffffff,10243a",
       });
       expect(player.on).toHaveBeenCalledWith("play", expect.any(Function));
+      expect(log.textContent).toContain("Ready — active: off; available: English (en, subtitles)");
+      const events = Object.fromEntries(player.on.mock.calls);
+      await act(async () => {
+        events.play();
+        events.texttrackchange(english);
+        events.texttrackchange({ label: null, kind: null, language: null });
+      });
+      expect(Array.from(log.querySelectorAll("li"), row => row.textContent).slice(1)).toEqual([
+        "Play — active: English (en, subtitles); available: English (en, subtitles)",
+        "texttrackchange — English (en, subtitles)",
+        "texttrackchange — off",
+      ]);
+      player.getTextTracks.mockRejectedValueOnce(new Error("Unavailable"));
+      await act(async () => {
+        events.play();
+        events.error({ method: "getTextTracks" });
+      });
+      expect(log.textContent).toContain("Play — unable to read tracks");
+      expect(media.querySelector("iframe")).toBe(frame);
     } else {
+      expect(log).toBeNull();
       expect(frame).toBeNull();
       expect(media.querySelector("button img")).not.toBeNull();
       if (!touch) {
@@ -107,6 +131,8 @@ test.each([
         expect(media.querySelector("iframe").src).toBe("https://player.vimeo.com/video/1251859443?autoplay=1");
         expect(media.classList.contains("sf-hero-desktop-qa")).toBe(search === "?heroVideoQA=1");
       }
+      expect(player.getTextTracks).not.toHaveBeenCalled();
+      expect(player.on).not.toHaveBeenCalledWith("texttrackchange", expect.any(Function));
     }
     expect(player.play).not.toHaveBeenCalled();
     expect(player.setMuted).not.toHaveBeenCalled();
