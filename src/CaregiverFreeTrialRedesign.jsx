@@ -11,9 +11,8 @@ const EXPLAINER_VIDEO_NAME = "caregiver_lyric_coach_explainer";
 const CHECKOUT_URL = process.env.REACT_APP_CAREGIVER_STRIPE_CHECKOUT_URL;
 const INTERACTIVE_DEMO_URL = "/demo";
 const HERO_VIDEO_URL = "https://player.vimeo.com/video/1251859443";
-const TOUCH_HERO_URL = HERO_VIDEO_URL + "?muted=0";
 const DESKTOP_HERO_URL = HERO_VIDEO_URL + "?autoplay=1";
-const QA_HERO_URL = HERO_VIDEO_URL +
+const MOBILE_HERO_URL = HERO_VIDEO_URL +
   "?autoplay=0&muted=0&playsinline=1&preload=none&controls=1" +
   "&play_button_position=center&progress_bar=1&volume=1&fullscreen=1" +
   "&colors=10243a,6394a6,ffffff,10243a";
@@ -91,17 +90,12 @@ const faqs = [
 
 export default function CaregiverFreeTrial() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [heroQA] = useState(() => new URLSearchParams(window.location.search).get("heroVideoQA") === "1");
-  const [heroSrc, setHeroSrc] = useState(() => {
-    // Temporary mobile QA: let the visitor tap Vimeo's own Play control.
-    if (heroQA && window.matchMedia?.("(pointer: coarse)").matches) {
-      return QA_HERO_URL;
-    }
-    return null;
-  });
+  // Match the desktop image preload. Keep the selected player stable during playback.
+  const [heroSrc, setHeroSrc] = useState(() =>
+    window.matchMedia?.("(pointer: coarse)").matches ? MOBILE_HERO_URL : null
+  );
   const [videoUnavailable, setVideoUnavailable] = useState(false);
-  const [captionLog, setCaptionLog] = useState([]);
-  const desktopPlaybackQA = heroQA && heroSrc === DESKTOP_HERO_URL && !videoUnavailable;
+  const desktopPlayback = heroSrc === DESKTOP_HERO_URL && !videoUnavailable;
   const [posterReady, setPosterReady] = useState(false);
   const vimeoRef = useRef(null);
   const explainerRef = useRef(null);
@@ -182,32 +176,7 @@ export default function CaregiverFreeTrial() {
     if (!heroSrc || videoUnavailable) return undefined;
     const player = new Player(explainerRef.current);
     let active = true;
-    // Temporary mobile QA. Reserve each row before the asynchronous SDK read.
-    const inspectCaptions = heroSrc === QA_HERO_URL;
-    const rows = [];
-    const describe = track => track?.kind ? `${track.label} (${track.language}, ${track.kind})` : "off";
-    const record = (message, index = rows.length) => {
-      if (!active) return;
-      rows[index] = message;
-      setCaptionLog([...rows]);
-    };
-    const snapshot = async phase => {
-      if (!active || !inspectCaptions) return;
-      const index = rows.length;
-      record(`${phase} — reading tracks…`);
-      try {
-        const tracks = await player.getTextTracks();
-        const current = describe(tracks.find(track => track.mode === "showing"));
-        const available = tracks.map(describe).join(", ") || "none";
-        record(`${phase} — active: ${current}; available: ${available}`, index);
-      } catch {
-        record(`${phase} — unable to read tracks`, index);
-      }
-    };
-    const onTrackChange = track => record(`texttrackchange — ${describe(track)}`);
-    if (inspectCaptions) player.on("texttrackchange", onTrackChange);
     player.on("play", () => {
-      if (inspectCaptions) snapshot("Play");
       if (explainerStarted.current) return;
       explainerStarted.current = true;
       pushDataLayer("video_start", { video_name: EXPLAINER_VIDEO_NAME });
@@ -223,21 +192,12 @@ export default function CaregiverFreeTrial() {
     player.on("ended", () => pushDataLayer("video_complete", { video_name: EXPLAINER_VIDEO_NAME, percent: 100 }));
     const showFallback = () => { if (active) setVideoUnavailable(true); };
     const handleError = error => {
-      if (inspectCaptions && error?.method === "getTextTracks") return;
       if (error?.name !== "NotAllowedError") showFallback();
     };
     player.on("error", handleError);
-    player.ready().then(() => snapshot("Ready"), showFallback);
-    // The embed URL alone doesn't guarantee the player's initial mute state.
-    // Leave native Play available if Vimeo can't start with sound.
-    if (heroSrc === TOUCH_HERO_URL) {
-      player.setMuted(false).catch(() => true).then(muted => {
-        if (active && muted === false) return player.play();
-      }).catch(handleError);
-    }
+    player.ready().catch(showFallback);
     return () => {
       active = false;
-      if (inspectCaptions) player.off("texttrackchange", onTrackChange);
       ["play", "timeupdate", "ended", "error"].forEach((event) => player.off(event));
     };
   }, [heroSrc, videoUnavailable]);
@@ -310,10 +270,9 @@ export default function CaregiverFreeTrial() {
             </div>
           </div>
         </div>
-        <div className={desktopPlaybackQA ? "sf-hero-media sf-hero-desktop-qa" : "sf-hero-media"}>
+        <div className={desktopPlayback ? "sf-hero-media sf-hero-desktop-playback" : "sf-hero-media"}>
           {heroSrc && !videoUnavailable ? (
             <iframe ref={explainerRef} src={heroSrc}
-              style={heroSrc === QA_HERO_URL ? { aspectRatio: "16 / 9" } : undefined}
               title="SingFit Caregiver video" allow="autoplay; fullscreen; picture-in-picture"
               referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
           ) : videoUnavailable ? (
@@ -326,22 +285,13 @@ export default function CaregiverFreeTrial() {
             </>
           ) : (
             <button className="sf-hero-thumbnail" type="button" aria-label="Play SingFit Caregiver video"
-              onClick={() => setHeroSrc(window.matchMedia?.("(pointer: coarse)").matches
-                ? TOUCH_HERO_URL : DESKTOP_HERO_URL)}>
+              onClick={() => setHeroSrc(DESKTOP_HERO_URL)}>
               {thumbnail}
               <span className="sf-hero-play"><Play aria-hidden="true" fill="currentColor" /></span>
             </button>
           )}
         </div>
       </section>
-
-      {heroSrc === QA_HERO_URL && (
-        <aside className="sf-container" aria-label="Vimeo caption diagnostics">
-          <strong>Vimeo captions · mobile QA</strong>
-          {captionLog.length === 0 && <p>Waiting for Vimeo…</p>}
-          <ol>{captionLog.map((line, index) => <li key={index}>{line}</li>)}</ol>
-        </aside>
-      )}
 
       {/* 2. Explain the mechanism before asking for payment details. */}
       <section className="sf-section sf-how" id="how-it-works" aria-labelledby="sf-how-title">

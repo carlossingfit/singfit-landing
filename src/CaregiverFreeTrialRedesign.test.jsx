@@ -10,140 +10,75 @@ beforeAll(() => {
     "https://buy.stripe.com/Example?client_reference_id=private";
 });
 
-test.each([
-  ["img", false], ["svg", false], ["img", true],
-])("hero %s starts one player through the same accessible button (muted=%s)", async (target, muted) => {
+test.each(["mobile", "desktop"])("%s hero uses one player and preserves video analytics", async device => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
   const Landing = require("./CaregiverFreeTrialRedesign").default;
-  const events = {};
   const originalMedia = window.matchMedia;
-  const touch = target === "img";
-  window.matchMedia = query => ({ matches: touch && query === "(pointer: coarse)" });
-  const play = jest.fn().mockResolvedValue(undefined);
-  const setMuted = jest.fn().mockResolvedValue(muted);
-  Player.mockImplementation(() => ({
-    setMuted,
-    play,
+  const mobile = device === "mobile";
+  window.matchMedia = query => ({ matches: mobile && query === "(pointer: coarse)" });
+  const events = {};
+  const player = {
     on: (name, callback) => { events[name] = callback; },
     off: jest.fn(),
     ready: () => Promise.resolve(),
-  }));
+    play: jest.fn(),
+    setMuted: jest.fn(),
+  };
+  Player.mockImplementation(() => player);
   window.dataLayer = [];
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
-    act(() => root.render(<Landing />));
+    await act(async () => { root.render(<Landing />); });
     const media = container.querySelector(".sf-hero-media");
-    const button = media.querySelector("button");
-    expect(button.getAttribute("aria-label")).toBe("Play SingFit Caregiver video");
-    expect(button.tabIndex).toBe(0);
-    expect(button.querySelector("button, a, iframe")).toBeNull();
-    await act(async () => {
-      button.querySelector(target).dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    });
-    expect(Player).toHaveBeenCalledTimes(1);
-    expect(Player).toHaveBeenCalledWith(media.querySelector("iframe"));
+    if (mobile) {
+      expect(media.querySelector("button, img")).toBeNull();
+    } else {
+      expect(Player).not.toHaveBeenCalled();
+      expect(media.querySelector("iframe")).toBeNull();
+      const button = media.querySelector("button");
+      expect(button.getAttribute("aria-label")).toBe("Play SingFit Caregiver video");
+      expect(button.tabIndex).toBe(0);
+      expect(button.querySelector("img")).not.toBeNull();
+      await act(async () => {
+        button.querySelector(".sf-hero-play svg").dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      });
+    }
     const frame = media.querySelector("iframe");
-    expect(frame.hasAttribute("style")).toBe(false);
-    expect(new URL(frame.src).search).toBe(touch ? "?muted=0" : "?autoplay=1");
-    expect(setMuted).toHaveBeenCalledTimes(touch ? 1 : 0);
-    if (touch) expect(setMuted).toHaveBeenCalledWith(false);
-    expect(play).toHaveBeenCalledTimes(touch && !muted ? 1 : 0);
+    expect(Player).toHaveBeenCalledTimes(1);
+    expect(Player).toHaveBeenCalledWith(frame);
+    expect(media.classList.contains("sf-hero-desktop-playback")).toBe(!mobile);
+    const url = new URL(frame.src);
+    expect(url.origin + url.pathname).toBe("https://player.vimeo.com/video/1251859443");
+    expect(Object.fromEntries(url.searchParams)).toEqual(mobile ? {
+      autoplay: "0", muted: "0", playsinline: "1", preload: "none", controls: "1",
+      play_button_position: "center", progress_bar: "1", volume: "1", fullscreen: "1",
+      colors: "10243a,6394a6,ffffff,10243a",
+    } : { autoplay: "1" });
+    expect(player.play).not.toHaveBeenCalled();
+    expect(player.setMuted).not.toHaveBeenCalled();
     act(() => events.error({ name: "NotAllowedError" }));
     expect(media.querySelector("iframe")).toBe(frame);
-    expect(media.querySelector("button")).toBeNull();
     events.play();
     events.play();
-    expect(window.dataLayer.filter(item => item.event === "video_start")).toHaveLength(1);
+    events.timeupdate({ percent: 0.5 });
+    events.timeupdate({ percent: 0.8 });
+    events.ended();
+    expect(window.dataLayer.filter(item => item.video_name === "caregiver_lyric_coach_explainer")
+      .map(({ event, percent }) => [event, percent])).toEqual([
+      ["video_start", undefined], ["video_progress", 25], ["video_progress", 50],
+      ["video_progress", 75], ["video_complete", 100],
+    ]);
     act(() => events.error());
-    expect(media.querySelector("a").hostname).toBe("vimeo.com");
-    expect(media.querySelector("button")).toBeNull();
+    expect(media.querySelector("a").href).toBe("https://vimeo.com/1251859443");
+    expect(media.querySelector("button, iframe")).toBeNull();
   } finally {
     act(() => root.unmount());
     window.matchMedia = originalMedia;
   }
 });
 
-test.each([
-  ["?utm_source=test&heroVideoQA=1", true, true],
-  ["?heroVideoQA=1", false, false],
-  ["", false, false],
-  ["?heroVideoQA=0", true, false],
-  ["", true, false],
-])("native hero QA isolation: %s, touch=%s", async (search, touch, native) => {
-  global.IS_REACT_ACT_ENVIRONMENT = true;
-  const Landing = require("./CaregiverFreeTrialRedesign").default;
-  const previousUrl = window.location.href;
-  const previousMedia = window.matchMedia;
-  window.history.replaceState(null, "", "/caregiver-free-trial" + search);
-  window.matchMedia = () => ({ matches: touch });
-  const english = { label: "English", language: "en", kind: "subtitles" };
-  const player = {
-    getTextTracks: jest.fn().mockResolvedValueOnce([{ ...english, mode: "disabled" }])
-      .mockResolvedValueOnce([{ ...english, mode: "showing" }]),
-    on: jest.fn(), off: jest.fn(), ready: () => Promise.resolve(),
-    play: jest.fn(), setMuted: jest.fn(),
-  };
-  Player.mockImplementation(() => player);
-  const container = document.createElement("div");
-  const root = createRoot(container);
-  try {
-    await act(async () => { root.render(<Landing />); });
-    const media = container.querySelector(".sf-hero-media");
-    const frame = media.querySelector("iframe");
-    const log = container.querySelector('[aria-label="Vimeo caption diagnostics"]');
-    expect(media.classList.contains("sf-hero-desktop-qa")).toBe(false);
-    if (native) {
-      expect(media.querySelector("button, img")).toBeNull();
-      expect(frame.style.aspectRatio).toBe("16 / 9");
-      expect(Object.fromEntries(new URL(frame.src).searchParams)).toEqual({
-        autoplay: "0", muted: "0", playsinline: "1", preload: "none", controls: "1",
-        play_button_position: "center", progress_bar: "1", volume: "1", fullscreen: "1",
-        colors: "10243a,6394a6,ffffff,10243a",
-      });
-      expect(player.on).toHaveBeenCalledWith("play", expect.any(Function));
-      expect(log.textContent).toContain("Ready — active: off; available: English (en, subtitles)");
-      const events = Object.fromEntries(player.on.mock.calls);
-      await act(async () => {
-        events.play();
-        events.texttrackchange(english);
-        events.texttrackchange({ label: null, kind: null, language: null });
-      });
-      expect(Array.from(log.querySelectorAll("li"), row => row.textContent).slice(1)).toEqual([
-        "Play — active: English (en, subtitles); available: English (en, subtitles)",
-        "texttrackchange — English (en, subtitles)",
-        "texttrackchange — off",
-      ]);
-      player.getTextTracks.mockRejectedValueOnce(new Error("Unavailable"));
-      await act(async () => {
-        events.play();
-        events.error({ method: "getTextTracks" });
-      });
-      expect(log.textContent).toContain("Play — unable to read tracks");
-      expect(media.querySelector("iframe")).toBe(frame);
-    } else {
-      expect(log).toBeNull();
-      expect(frame).toBeNull();
-      expect(media.querySelector("button img")).not.toBeNull();
-      if (!touch) {
-        expect(media.querySelector(".sf-hero-play")).not.toBeNull();
-        await act(async () => { media.querySelector("button").click(); });
-        expect(media.querySelector("iframe").src).toBe("https://player.vimeo.com/video/1251859443?autoplay=1");
-        expect(media.classList.contains("sf-hero-desktop-qa")).toBe(search === "?heroVideoQA=1");
-      }
-      expect(player.getTextTracks).not.toHaveBeenCalled();
-      expect(player.on).not.toHaveBeenCalledWith("texttrackchange", expect.any(Function));
-    }
-    expect(player.play).not.toHaveBeenCalled();
-    expect(player.setMuted).not.toHaveBeenCalled();
-  } finally {
-    act(() => root.unmount());
-    window.matchMedia = previousMedia;
-    window.history.replaceState(null, "", previousUrl);
-  }
-});
-
-test("hero loads eagerly and the testimonial poster appears near the viewport without replacing Vimeo", () => {
+test("desktop hero loads eagerly and the testimonial poster appears near the viewport without replacing Vimeo", () => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
   const Landing = require("./CaregiverFreeTrialRedesign").default;
   const original = window.IntersectionObserver;
@@ -164,6 +99,8 @@ test("hero loads eagerly and the testimonial poster appears near the viewport wi
     expect(image.getAttribute("loading")).not.toBe("lazy");
     const video = container.querySelector(".sf-testimonial-video");
     const player = video.querySelector("iframe");
+    expect(player.src).toContain("https://player.vimeo.com/video/1194167243?");
+    expect(player.getAttribute("loading")).toBe("lazy");
     expect(observer.observe).toHaveBeenCalledWith(player);
     act(() => notify([{ isIntersecting: false }]));
     expect(video.style.getPropertyValue("--sf-testimonial-poster")).toBe("");
@@ -194,6 +131,9 @@ test("Demo and Stripe CTAs emit distinct events once per click", () => {
     const links = [...container.querySelectorAll("a")];
     const demo = links.filter(link => link.pathname === "/demo");
     const checkout = links.filter(link => link.hostname === "buy.stripe.com");
+    const actions = container.querySelector(".sf-hero-actions");
+    expect(actions.textContent).toContain("30 days free, then $11.99/month.");
+    expect(actions.querySelector("small").textContent).toBe("Payment method required. Cancel anytime.");
     expect(demo).toHaveLength(2);
     expect(checkout).toHaveLength(5);
     for (const link of [...demo, ...checkout]) {

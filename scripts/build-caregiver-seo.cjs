@@ -22,7 +22,7 @@ const caregiver = html.replace(robots, "").replace(title, `<title>Music App for 
 // wait for the image instead of downloading a second, mismatched size.
 const shell = (preview ? html : caregiver)
   .replace(/<link\b[^>]*href="\/jessiewithgroup-optimized\.webp"[^>]*>/,
-    `<link rel="preload" as="image" type="image/webp" imagesrcset="${hero.srcSet}" imagesizes="${hero.sizes}" fetchpriority="high">`)
+    `<link rel="preload" as="image" type="image/webp" media="not all and (pointer: coarse)" imagesrcset="${hero.srcSet}" imagesizes="${hero.sizes}" fetchpriority="high">`)
   .replace(/<link\b[^>]*href="https:\/\/fonts\.googleapis\.com\/css2[^"]*"[^>]*>/, link =>
     link.replace('rel="stylesheet"', 'rel="stylesheet" media="print" onload="this.onload=null;this.media=\'all\'"') +
     `<noscript>${link}</noscript>`);
