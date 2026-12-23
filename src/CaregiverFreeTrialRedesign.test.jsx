@@ -78,7 +78,7 @@ test.each(["mobile", "desktop"])("%s hero uses one player and preserves video an
   }
 });
 
-test("desktop hero loads eagerly and the testimonial poster appears near the viewport without replacing Vimeo", () => {
+test("desktop hero loads eagerly and the testimonial mounts once within 400px of the viewport", () => {
   global.IS_REACT_ACT_ENVIRONMENT = true;
   const Landing = require("./CaregiverFreeTrialRedesign").default;
   const original = window.IntersectionObserver;
@@ -98,16 +98,46 @@ test("desktop hero loads eagerly and the testimonial poster appears near the vie
     expect(image.getAttribute("sizes")).toBe(hero.sizes);
     expect(image.getAttribute("loading")).not.toBe("lazy");
     const video = container.querySelector(".sf-testimonial-video");
-    const player = video.querySelector("iframe");
-    expect(player.src).toContain("https://player.vimeo.com/video/1194167243?");
-    expect(player.getAttribute("loading")).toBe("lazy");
-    expect(observer.observe).toHaveBeenCalledWith(player);
+    expect(video.querySelector("iframe")).toBeNull();
+    expect(window.IntersectionObserver).toHaveBeenCalledWith(expect.any(Function), { rootMargin: "400px 0px" });
+    expect(observer.observe).toHaveBeenCalledWith(video);
     act(() => notify([{ isIntersecting: false }]));
+    expect(video.querySelector("iframe")).toBeNull();
     expect(video.style.getPropertyValue("--sf-testimonial-poster")).toBe("");
     act(() => notify([{ isIntersecting: true }]));
     expect(video.style.getPropertyValue("--sf-testimonial-poster")).toContain("caregiver-laina.webp");
-    expect(video.querySelector("iframe")).toBe(player);
     expect(observer.disconnect).toHaveBeenCalled();
+    const player = video.querySelector("iframe");
+    expect(player.src).toContain("https://player.vimeo.com/video/1194167243?");
+    expect(player.hasAttribute("loading")).toBe(false);
+    expect(player.title).toBe("Laina shares her experience using SingFit with her mother");
+    const postMessage = jest.fn();
+    Object.defineProperty(player, "contentWindow", { value: { postMessage } });
+    act(() => player.dispatchEvent(new Event("load")));
+    expect(postMessage.mock.calls).toEqual(["play", "timeupdate", "ended"].map(value => [
+      JSON.stringify({ method: "addEventListener", value }), "https://player.vimeo.com",
+    ]));
+    act(() => notify([{ isIntersecting: false }]));
+    act(() => root.render(<Landing />));
+    expect(video.querySelector("iframe")).toBe(player);
+  } finally {
+    act(() => root.unmount());
+    window.IntersectionObserver = original;
+  }
+});
+
+test("testimonial and poster load immediately without IntersectionObserver", () => {
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  const Landing = require("./CaregiverFreeTrialRedesign").default;
+  const original = window.IntersectionObserver;
+  window.IntersectionObserver = undefined;
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    act(() => root.render(<Landing />));
+    const video = container.querySelector(".sf-testimonial-video");
+    expect(video.querySelector("#singfit-session-video").src).toContain("/video/1194167243?");
+    expect(video.style.getPropertyValue("--sf-testimonial-poster")).toContain("caregiver-laina.webp");
   } finally {
     act(() => root.unmount());
     window.IntersectionObserver = original;

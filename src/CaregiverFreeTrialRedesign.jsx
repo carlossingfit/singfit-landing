@@ -99,7 +99,8 @@ export default function CaregiverFreeTrial() {
   );
   const [videoUnavailable, setVideoUnavailable] = useState(false);
   const desktopPlayback = heroSrc === DESKTOP_HERO_URL && !videoUnavailable;
-  const [posterReady, setPosterReady] = useState(false);
+  const [testimonialReady, setTestimonialReady] = useState(false);
+  const testimonialContainerRef = useRef(null);
   const vimeoRef = useRef(null);
   const explainerRef = useRef(null);
   const vimeoStarted = useRef(false);
@@ -112,15 +113,15 @@ export default function CaregiverFreeTrial() {
 
   useEffect(() => {
     if (!window.IntersectionObserver) {
-      setPosterReady(true);
+      setTestimonialReady(true);
       return;
     }
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
-      setPosterReady(true);
+      setTestimonialReady(true);
       observer.disconnect();
     }, { rootMargin: "400px 0px" });
-    observer.observe(vimeoRef.current);
+    observer.observe(testimonialContainerRef.current);
     return () => observer.disconnect();
   }, []);
 
@@ -366,13 +367,16 @@ export default function CaregiverFreeTrial() {
               <h2 id="sf-stories-title">See what connection looks like</h2>
               <p>Watch Laina and her mother share how singing together creates moments of joy and connection.</p>
             </div>
-            <div className="sf-testimonial-video" style={posterReady ? { "--sf-testimonial-poster": "url('/caregiver-laina.webp')" } : undefined}>
-              <iframe ref={vimeoRef} id="singfit-session-video"
-                src="https://player.vimeo.com/video/1194167243?api=1&badge=0&autopause=0&player_id=singfit-session-video&app_id=58479"
-                title="Laina shares her experience using SingFit with her mother"
-                loading="lazy" referrerPolicy="strict-origin-when-cross-origin"
-                allow="fullscreen; picture-in-picture; clipboard-write; encrypted-media"
-                allowFullScreen onLoad={registerVimeoListeners} />
+            <div className="sf-testimonial-video" ref={testimonialContainerRef}
+              style={testimonialReady ? { "--sf-testimonial-poster": "url('/caregiver-laina.webp')" } : undefined}>
+              {testimonialReady && (
+                <iframe ref={vimeoRef} id="singfit-session-video"
+                  src="https://player.vimeo.com/video/1194167243?api=1&badge=0&autopause=0&player_id=singfit-session-video&app_id=58479"
+                  title="Laina shares her experience using SingFit with her mother"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allow="fullscreen; picture-in-picture; clipboard-write; encrypted-media"
+                  allowFullScreen onLoad={registerVimeoListeners} />
+              )}
             </div>
           </div>
         </div>
