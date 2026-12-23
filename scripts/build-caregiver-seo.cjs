@@ -15,8 +15,8 @@ const title = /<title>[^<]*<\/title>/i;
 if (!html.match(robots)?.every(tag => /noindex/i.test(tag)) || !title.test(html)) {
   throw new Error("Expected a restricted React shell with a title");
 }
-const caregiver = html.replace(robots, "").replace(title, `<title>Music App for Dementia Caregivers | SingFit</title>
-<meta name="description" content="Discover therapeutic singing activities designed by music therapists for dementia caregivers. Explore the interactive demo and start your 30-day free trial.">
+const caregiver = html.replace(robots, "").replace(title, `<title>Dementia Caregiver App &amp; Singing Activities | SingFit</title>
+<meta name="description" content="Discover meaningful activities for loved ones living with dementia or Alzheimer’s. Connect through guided singing with SingFit. Explore the demo or try 30 days free.">
 <link rel="canonical" href="${canonical}">`);
 // No href fallback: browsers without responsive preload support should
 // wait for the image instead of downloading a second, mismatched size.

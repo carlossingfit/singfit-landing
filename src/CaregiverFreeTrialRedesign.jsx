@@ -82,6 +82,9 @@ function trackCta(buttonText, destinationUrl, ctaLocation, attribution) {
 }
 
 const faqs = [
+  ["Is SingFit designed for people living with dementia or Alzheimer’s?", "Yes. SingFit Caregiver provides guided singing activities designed for caregivers of older adults, including people living with dementia or Alzheimer’s. Familiar songs, spoken lyric prompts and conversation prompts help make it easier to participate together."],
+  ["What meaningful activities can I do with a loved one who has dementia at home?", "Using SingFit, you can pick a goal, sing together using the Lyric Coach, and use the conversation prompts to share a moment of connection. SingFit makes it easy to fit short, guided singing activities into your daily routine."],
+  ["Can I use SingFit when my loved one needs a calming activity?", "You can explore familiar songs and choose musical goals such as Promote Relaxation or Reduce Agitation. Follow your loved one’s preferences and responses, and pause if they are not enjoying the activity."],
   ["Do I need to have a musical background?", "No. Caregiver is designed for everyday caregivers. The Lyric Coach speaks upcoming lyrics to help you sing without needing to remember every word."],
   ["Can I try SingFit without starting a subscription?", "Yes. You can explore a small sample of SingFit Caregiver's music and features directly in your browser without creating an account or providing a payment method. The 30-day free trial is separate and gives you full access to the SingFit Caregiver mobile app."],
   ["What happens after I start my free trial?", "After subscribing online, download the app, log in, and begin your first guided music session. The first 30 days are free, then the subscription automatically renews at $11.99 per month unless canceled."],
@@ -256,7 +259,7 @@ export default function CaregiverFreeTrial() {
       <section className="sf-container sf-hero" id="sf-hero" aria-labelledby="sf-hero-title">
         <div className="sf-hero-copy">
           <h1 id="sf-hero-title">Turn favorite songs into your caregiving superpower</h1>
-          <p className="sf-hero-lead">SingFit Caregiver helps caregivers of older adults, including those with dementia, turn difficult moments into joyful connections.</p>
+          <p className="sf-hero-lead">SingFit Caregiver is a guided singing app that helps caregivers create meaningful activities and joyful connections with older adults, including those living with dementia or Alzheimer’s.</p>
           <div className="sf-hero-actions">
             <div className="sf-hero-action">
               <Monitor aria-hidden="true" />
@@ -304,7 +307,7 @@ export default function CaregiverFreeTrial() {
           <div className="sf-explainer-layout">
             <div className="sf-explainer-copy">
               <p className="sf-eyebrow">Experience SingFit</p>
-              <h2 id="sf-how-title">Discover a different way to sing together</h2>
+              <h2 id="sf-how-title">Meaningful activities for people living with dementia</h2>
               <p>Choose a goal, explore familiar songs and experience how SingFit's unique Lyric Coach gets everyone singing without needing to read or remember the words.</p>
               <p>Click below to experience a small sample of the SingFit Caregiver app in your browser. When you're ready, start your 30-day free trial.</p>
               {demoLink("Experience How It Works", "how_it_works")}
@@ -377,7 +380,7 @@ export default function CaregiverFreeTrial() {
 
       <section className="sf-faq-section" id="questions" aria-labelledby="sf-faq-title">
         <div className="sf-container sf-faq-container">
-          <h2 id="sf-faq-title">Questions before you begin</h2>
+          <h2 id="sf-faq-title">Frequently asked questions about SingFit for caregivers</h2>
           <div className="sf-faq-list">
             {faqs.map(([question, answer]) => (
               <details key={question}>
