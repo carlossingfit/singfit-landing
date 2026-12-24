@@ -337,7 +337,7 @@ export default function CaregiverFreeTrial() {
           <div className="sf-offer-copy">
             <div className="sf-section-heading">
               <p className="sf-eyebrow">The full SingFit Caregiver app</p>
-              <h2 id="sf-pricing-title">Make the most of your 30-day free trial</h2>
+              <h2 id="sf-pricing-title">Make the most of your <span className="sf-trial-duration">30-day</span> free trial</h2>
               <p>Explore the full SingFit Caregiver app with an extensive library of familiar songs, ready-made and customizable playlists, and tools to help you make singing part of your daily caregiving routine.</p>
             </div>
             <ul className="sf-app-benefits">
